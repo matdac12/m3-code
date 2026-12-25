@@ -11,20 +11,20 @@ import { SidebarInset } from "../ui/sidebar";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { useWaitingThreads } from "./useWaitingThreads";
 import { WaitingCard } from "./WaitingCard";
 import {
   byLongestWait,
   machineCoverageAtom,
   type WaitingKind,
   type WaitingThread,
-  waitingThreadsAtom,
 } from "./waitingThreads";
 
 const cardKey = (item: WaitingThread) => `${item.kind}:${item.key}`;
 
 export function WaitingPage() {
   const gt = useGT();
-  const waiting = useAtomValue(waitingThreadsAtom);
+  const waiting = useWaitingThreads();
   const { checked, behind } = useAtomValue(machineCoverageAtom);
   const multipleMachines = useEnvironments().environments.length > 1;
   // A tracer can start working or ask something while the user types to it. The reply they write

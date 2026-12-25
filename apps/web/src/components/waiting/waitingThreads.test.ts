@@ -2,7 +2,7 @@ import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../../test-fixtures";
-import { listWaitingThreads } from "./waitingThreads";
+import { listWaitingThreads, withoutSubtracerReports } from "./waitingThreads";
 
 const now = "2026-12-25T12:00:00.000Z";
 const at = (minutesAgo: number) => new Date(Date.parse(now) - minutesAgo * 60_000).toISOString();
@@ -39,6 +39,34 @@ describe("threads waiting on the user", () => {
         thread("idle"),
       ]),
     ).toEqual(["blocked: approves", "reply: TRACER", "blocked: asks"]);
+  });
+
+  it("hides a sub-tracer's report while its tracer is open, unless the user wrote last", () => {
+    const wrote = { latestUserMessageAt: at(4), latestUserAuthoredMessageAt: at(4) };
+    const reported = { latestUserMessageAt: at(4), latestUserAuthoredMessageAt: at(9) };
+    const waiting = listWaitingThreads(
+      [
+        thread("TRACER", { ...ended(1), ...reported }),
+        thread("TRACER report", { ...ended(2), ...reported }),
+        thread("TRACER answer", { ...ended(3), ...wrote }),
+        thread("TRACER asks", {
+          ...reported,
+          hasPendingUserInput: true,
+          pendingUserInputAt: at(5),
+        }),
+      ],
+      now,
+    );
+    const keyOf = (title: string) => waiting.find((item) => item.ref.threadId === title)!.key;
+    const main = keyOf("TRACER");
+    const launchers = {
+      [main]: null,
+      ...Object.fromEntries(["report", "answer", "asks"].map((t) => [keyOf(`TRACER ${t}`), main])),
+    };
+    const shown = (openTracers: string[]) =>
+      withoutSubtracerReports(waiting, launchers, openTracers).map((item) => item.ref.threadId);
+    expect(shown([main])).toEqual(["TRACER asks", "TRACER answer", "TRACER"]);
+    expect(shown([])).toContain("TRACER report");
   });
 
   it("drops a usage limit once it is marked as read", () => {

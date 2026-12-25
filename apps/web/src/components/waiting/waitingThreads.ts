@@ -29,6 +29,8 @@ export interface WaitingThread {
   readonly since: string;
   /** The run a reply comes from. */
   readonly runId: string | null;
+  /** The user wrote the last message to it, so what it says next is meant for them. */
+  readonly userWroteLast: boolean;
 }
 
 export const planIsReady = (
@@ -115,10 +117,40 @@ export function listWaitingThreads(
         return [];
       }
       return [
-        { key: scopedThreadKey(ref), ref, kind, since, runId: thread.latestRun?.runId ?? null },
+        {
+          key: scopedThreadKey(ref),
+          ref,
+          kind,
+          since,
+          runId: thread.latestRun?.runId ?? null,
+          userWroteLast: userWroteLast(thread),
+        },
       ];
     })
     .toSorted(byLongestWait);
+}
+
+// Agents write in the user role too. Older servers do not tell them apart, so their replies all count.
+const userWroteLast = (thread: EnvironmentThreadShell) =>
+  thread.latestUserAuthoredMessageAt === undefined ||
+  (thread.latestUserAuthoredMessageAt !== null &&
+    thread.latestUserAuthoredMessageAt === thread.latestUserMessageAt);
+
+/**
+ * A tracer that another tracer launched reports to that one, so its reply is not for the user unless
+ * they wrote to it. Once its launcher is gone nobody else reads the report, and it lists again.
+ */
+export function withoutSubtracerReports(
+  waiting: ReadonlyArray<WaitingThread>,
+  launchers: Readonly<Record<string, string | null>>,
+  openTracers: readonly string[],
+): ReadonlyArray<WaitingThread> {
+  return waiting.filter(
+    (item) =>
+      item.kind !== "reply" ||
+      item.userWroteLast ||
+      !openTracers.includes(launchers[item.key] ?? ""),
+  );
 }
 
 const canWait = (thread: EnvironmentThreadShell) =>
@@ -163,13 +195,22 @@ export const waitingThreadsAtom = (() => {
           old.key === item.key &&
           old.kind === item.kind &&
           old.since === item.since &&
-          old.runId === item.runId
+          old.runId === item.runId &&
+          old.userWroteLast === item.userWroteLast
         );
       });
     if (!unchanged) previous = next;
     return previous;
   }).pipe(Atom.withLabel("web-waiting-threads"));
 })();
+
+export const openTracersAtom = Atom.make((get) =>
+  get(environmentThreadShells.quietThreadShellsAtom).flatMap((thread) =>
+    isCaptainThread(thread) && canWait(thread)
+      ? [scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))]
+      : [],
+  ),
+).pipe(Atom.withEquality(Equal.equals), Atom.withLabel("web-open-tracers"));
 
 export interface MachineCoverage {
   /** False until every machine has sent its threads or turned out to be unreachable. */
