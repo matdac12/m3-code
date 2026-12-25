@@ -56,10 +56,17 @@ export function captainMemberRank(icon: string | null): number {
   }
 }
 
+/** A thread under the captain, with the listed threads it launched itself. */
+export interface CaptainBranch<T> {
+  readonly head: T;
+  readonly workers: readonly T[];
+}
+
 /**
- * The order of a folder with a captain: the main captain, the project's threads by rank, then any
- * other captains. The main one is pinned, else the oldest, so a subtracer it launches cannot take
- * its place. Null when the project has no captain, so its folder stays as it is.
+ * The tree of a folder with a captain: every other thread hangs off it, and the ones a thread
+ * launched hang off that thread. Two levels at most, so deeper launches join the second. The
+ * captain is pinned, else the oldest, so a tracer it launches cannot take its place. Null when the
+ * project has no captain, so its folder stays as it is.
  */
 export function arrangeCaptainFolder<
   T extends {
@@ -69,23 +76,111 @@ export function arrangeCaptainFolder<
   },
 >(
   threads: readonly T[],
-  rankOf: (thread: T) => number,
-): { readonly lead: T; readonly members: readonly T[]; readonly others: readonly T[] } | null {
-  const captains = threads
+  options: {
+    readonly keyOf: (thread: T) => string;
+    readonly rankOf: (thread: T) => number;
+    /** The key of the thread that launched this one, when known. */
+    readonly launcherOf: (thread: T) => string | null | undefined;
+  },
+): { readonly lead: T; readonly branches: ReadonlyArray<CaptainBranch<T>> } | null {
+  const { keyOf, rankOf, launcherOf } = options;
+  const lead = threads
     .filter(isCaptainThread)
     .toSorted(
       (left, right) =>
         Number(right.pinnedAt != null) - Number(left.pinnedAt != null) ||
         Date.parse(left.createdAt) - Date.parse(right.createdAt),
-    );
-  const lead = captains[0];
+    )[0];
   if (lead === undefined) return null;
+  const members = threads
+    .filter((thread) => thread !== lead)
+    .toSorted((left, right) => rankOf(left) - rankOf(right));
+  const memberByKey = new Map(members.map((thread) => [keyOf(thread), thread]));
+  const headOf = (thread: T): T => {
+    const seen = new Set([thread]);
+    let head = thread;
+    for (;;) {
+      const launcher = memberByKey.get(launcherOf(head) ?? "");
+      if (launcher === undefined) return head;
+      // A loop has no top, so its threads hang off the captain instead of vanishing.
+      if (seen.has(launcher)) return thread;
+      seen.add(launcher);
+      head = launcher;
+    }
+  };
+  const workersByHead = new Map<T, T[]>();
+  for (const thread of members) {
+    const head = headOf(thread);
+    const workers = workersByHead.get(head) ?? [];
+    if (head !== thread) workers.push(thread);
+    workersByHead.set(head, workers);
+  }
+  const branchRank = ({ head, workers }: CaptainBranch<T>) =>
+    workers.some((thread) => rankOf(thread) === 0) ? 0 : rankOf(head);
   return {
     lead,
-    members: threads
-      .filter((thread) => !isCaptainThread(thread))
-      .toSorted((left, right) => rankOf(left) - rankOf(right)),
-    others: captains.slice(1),
+    branches: members
+      .flatMap((head) => {
+        const workers = workersByHead.get(head);
+        return workers === undefined ? [] : [{ head, workers }];
+      })
+      .toSorted((left, right) => branchRank(left) - branchRank(right)),
+  };
+}
+
+export interface CaptainFolderRow<T> {
+  readonly thread: T;
+  /** 1 hangs off the captain, 2 off a thread under it. */
+  readonly depth: 1 | 2;
+  /** Ends its own connector line. */
+  readonly last: boolean;
+  /** Second level: the captain's line goes on past this row to the next branch. */
+  readonly outerRail: boolean;
+}
+
+/**
+ * The rows listed under a captain. A folded branch still lists the workers that need the user, and
+ * the open thread is always listed.
+ */
+export function listCaptainRows<T>(
+  branches: ReadonlyArray<CaptainBranch<T>>,
+  options: {
+    readonly folded: boolean;
+    /** How many branches list before "Show more". */
+    readonly limit: number;
+    readonly isOpen: (head: T) => boolean;
+    readonly isRoute: (thread: T) => boolean;
+    readonly needsUser: (thread: T) => boolean;
+  },
+): { readonly rows: ReadonlyArray<CaptainFolderRow<T>>; readonly more: readonly T[] } {
+  const { folded, limit, isOpen, isRoute, needsUser } = options;
+  if (folded) {
+    const route = branches.flatMap(({ head, workers }) => [head, ...workers]).filter(isRoute);
+    return {
+      rows: route.map((thread) => ({ thread, depth: 1, last: true, outerRail: false })),
+      more: [],
+    };
+  }
+  const isListed = ({ head, workers }: CaptainBranch<T>, index: number) =>
+    index < limit || isRoute(head) || workers.some(isRoute);
+  const listed = branches.filter(isListed);
+  return {
+    rows: listed.flatMap(({ head, workers }, index): CaptainFolderRow<T>[] => {
+      const last = index === listed.length - 1;
+      const shown = isOpen(head)
+        ? workers
+        : workers.filter((thread) => isRoute(thread) || needsUser(thread));
+      return [
+        { thread: head, depth: 1, last, outerRail: false },
+        ...shown.map((thread, position) => ({
+          thread,
+          depth: 2 as const,
+          last: position === shown.length - 1,
+          outerRail: !last,
+        })),
+      ];
+    }),
+    more: branches.filter((branch, index) => !isListed(branch, index)).map(({ head }) => head),
   };
 }
 

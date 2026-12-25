@@ -168,7 +168,13 @@ describe("sidebar captain cards", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    stack.defer(() => localStorage.removeItem("captain:sidebar:folded"));
+    for (const key of ["folded", "opened", "launchers"]) {
+      stack.defer(() => localStorage.removeItem(`captain:sidebar:${key}`));
+    }
+    localStorage.setItem(
+      "captain:sidebar:launchers",
+      JSON.stringify({ "local:thread-5": "local:thread-2", "local:thread-6": "local:thread-2" }),
+    );
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
     const bakery = project("bakery");
     const other = project("other");
@@ -183,6 +189,8 @@ describe("sidebar captain cards", () => {
       shell(bakery.id, 2, "Worker two"),
       shell(bakery.id, 3, "TRACER", true),
       shell(other.id, 4, "Plain thread"),
+      shell(bakery.id, 5, "Nested one"),
+      shell(bakery.id, 6, "Nested two"),
     ]);
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     vi.mocked(useHandleNewThread).mockReturnValue({
@@ -201,16 +209,23 @@ describe("sidebar captain cards", () => {
     );
     const titles = () =>
       [...document.querySelectorAll("[data-thread-item]")].map(
-        (row) => /TRACER|Worker one|Worker two|Plain thread/.exec(row.textContent ?? "")?.[0],
+        (row) =>
+          /TRACER|Worker one|Worker two|Nested one|Nested two|Plain thread/.exec(
+            row.textContent ?? "",
+          )?.[0],
       );
     await expect.element(screen.getByText("TRACER")).toBeVisible();
     expect(titles()[0]).toBe("TRACER");
     expect(titles().toSorted()).toEqual(["Plain thread", "TRACER", "Worker one", "Worker two"]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Hide threads" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
+    await vi.waitFor(() => expect(titles()).toHaveLength(6));
+    expect(titles()[titles().indexOf("Worker two") + 1]).toMatch(/^Nested/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide threads" }).first());
     await vi.waitFor(() => expect(titles()).toEqual(["TRACER", "Plain thread"]));
     await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
-    await vi.waitFor(() => expect(titles()).toHaveLength(4));
+    await vi.waitFor(() => expect(titles()).toHaveLength(6));
   });
 });
 

@@ -55,7 +55,6 @@ import {
   GitBranchIcon,
   PinIcon,
   PinOffIcon,
-  StarIcon,
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
@@ -166,6 +165,7 @@ import {
 } from "./sidebarRowLayout";
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import {
+  SidebarCaptainConnector,
   SidebarCaptainDetail,
   SidebarCaptainToggle,
   type SidebarCaptain,
@@ -1061,9 +1061,13 @@ type SidebarThreadRowProps = {
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
-  /** Folder rows: this thread leads its project, and its row is a card. */
+  /** Folder rows: other threads list under this one. */
   captain?: SidebarCaptain | undefined;
-  /** Outline rows: the last row ends the group's connector line. */
+  /** Folder rows under a captain: how deep the row hangs. */
+  captainDepth?: 1 | 2 | undefined;
+  /** Second-level captain rows: the first level's line runs on past this row. */
+  captainOuterRail?: boolean | undefined;
+  /** Outline and captain rows: the last row ends its connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
   followsGroupDrag?: boolean | undefined;
@@ -1318,7 +1322,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     isActive: props.isActive,
     isSelected,
   });
-  // A captain leads its project, so its card keeps full strength.
+  // A captain leads other threads, so its row keeps full strength.
   const shouldRecede = props.captain === undefined && recedes;
   const isWokeStatus = topStatus?.icon === "woke";
   // After a six hour gap a result stops counting as unread in the list; the thread keeps its mark.
@@ -1606,7 +1610,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         "min-w-0 text-start transition-opacity motion-reduce:transition-none",
         sidebarRowUsesInboxStyle(props.layout) ? "text-inbox-title" : "text-sm",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
-        shouldRecede ? "font-normal" : "font-medium",
+        shouldRecede ? "font-normal" : props.captain?.leads ? "font-semibold" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -2408,20 +2412,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const inFolder = variant === "folder" || multiline;
     const captain = props.captain;
     const stacked = multiline || captain !== undefined;
-    // content-visibility clips a box's contents to that box, and an outline row's connector crosses
-    // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
-    // sizes the content box, so the surface's hint leaves out its own block padding.
+    const depth = sortable?.isDragging ? undefined : props.captainDepth;
+    const connected = outline || depth !== undefined;
+    const extraLines =
+      captain !== undefined
+        ? Number(captain.leads) + Number(captain.counts.length > 0)
+        : Number(metaLine !== null && multiline);
+    // content-visibility clips a box's contents to that box, and a connector crosses the 1px gap
+    // above the row. So a connected row skips its surface, not the whole item. The hint sizes the
+    // content box, so the surface's hint leaves out its own block padding.
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
-      captain !== undefined
-        ? captain.counts.length > 0
-          ? "[contain-intrinsic-size:auto_--spacing(18)]"
-          : "[contain-intrinsic-size:auto_--spacing(13.5)]"
-        : metaLine !== null && multiline
-          ? outline
+      extraLines === 2
+        ? "[contain-intrinsic-size:auto_--spacing(18)]"
+        : extraLines === 1
+          ? connected
             ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
             : "[contain-intrinsic-size:auto_--spacing(13.5)]"
-          : outline
+          : connected
             ? "[contain-intrinsic-size:auto_--spacing(6)]"
             : "[contain-intrinsic-size:auto_--spacing(9)]",
     );
@@ -2441,12 +2449,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
-          !outline && skipOffscreenClassName,
+          !connected && skipOffscreenClassName,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          connected && "relative",
+          depth === 1 && "ps-7",
+          depth === 2 && "ps-13",
           // A thread dragged on its own can land in another group, so it drops its tint.
           outline &&
             props.groupTint &&
@@ -2476,6 +2486,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
           </span>
         ) : null}
+        {depth !== undefined ? (
+          <SidebarCaptainConnector
+            depth={depth}
+            last={props.lastInGroup === true}
+            outerRail={props.captainOuterRail === true}
+          />
+        ) : null}
         <ThreadHoverCardTrigger
           card={detailsTooltip}
           disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
@@ -2499,16 +2516,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
-                outline && skipOffscreenClassName,
+                connected && skipOffscreenClassName,
                 stacked
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && captain === undefined && "ps-9",
-                captain !== undefined &&
-                  !props.isActive &&
-                  !isSelected &&
-                  "bg-sidebar-foreground/6",
+                outline
+                  ? "ps-3"
+                  : depth !== undefined
+                    ? "ps-2"
+                    : inFolder && captain === undefined && "ps-9",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2522,9 +2539,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={stacked ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-            {captain !== undefined ? (
-              <StarIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
-            ) : null}
             {inFolder ? null : (
               <span
                 className={cn(
@@ -2596,7 +2610,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       {props.snoozeWakeLabelText}
                     </span>
-                  ) : captain !== undefined && topStatus ? (
+                  ) : captain?.leads && topStatus ? (
                     <span className="text-xs">
                       <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
                     </span>
@@ -2715,7 +2729,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {captain !== undefined ? (
             <SidebarCaptainDetail
               threadRef={threadRef}
-              live={leaseLiveStatus}
+              live={captain.leads && leaseLiveStatus}
               counts={captain.counts}
             />
           ) : null}

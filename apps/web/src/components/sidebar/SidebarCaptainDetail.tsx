@@ -9,6 +9,9 @@ import type { CaptainCount } from "./captainFolders";
 import { firstTextLine } from "./useThreadAsk";
 
 export interface SidebarCaptain {
+  /** Leads the whole project, not a branch under its tracer. */
+  readonly leads: boolean;
+  /** Empty unless the captain is folded: open, its rows show their own statuses. */
   readonly counts: readonly CaptainCount[];
   readonly folded: boolean;
   /** Null when no thread lists under this captain. */
@@ -35,7 +38,7 @@ export function SidebarCaptainDetail(props: {
       {line === null ? null : (
         <span
           data-testid="sidebar-captain-line"
-          className="mt-0.5 block h-4 truncate ps-6 text-xs text-secondary-label"
+          className="mt-0.5 block h-4 truncate text-xs text-secondary-label"
           dir={textDirection(line)}
         >
           {line}
@@ -44,7 +47,7 @@ export function SidebarCaptainDetail(props: {
       {props.counts.length > 0 ? (
         <span
           data-testid="sidebar-captain-counts"
-          className="mt-0.5 flex ps-6 h-4 min-w-0 gap-2.5 overflow-hidden text-xs font-medium whitespace-nowrap tabular-nums"
+          className="mt-0.5 flex h-4 min-w-0 gap-2.5 overflow-hidden text-xs font-medium whitespace-nowrap tabular-nums"
         >
           {props.counts.map((count) => (
             <span key={count.label} className={count.className}>
@@ -77,5 +80,34 @@ export function SidebarCaptainToggle(props: { folded: boolean; onToggle: () => v
         className={cn("size-3 transition-transform", props.folded && "-rotate-90")}
       />
     </button>
+  );
+}
+
+/** The line from a captain to a row under it. It ends where the row's surface starts. */
+export function SidebarCaptainConnector(props: {
+  depth: 1 | 2;
+  last: boolean;
+  outerRail: boolean;
+}) {
+  return (
+    <>
+      {props.outerRail ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute start-4 -top-px bottom-0 w-px bg-sidebar-foreground opacity-20"
+        />
+      ) : null}
+      {/* One opacity group, so the rail and the branch do not add up where they meet. */}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute -top-px bottom-0 w-3 text-sidebar-foreground opacity-20",
+          props.depth === 1 ? "start-4" : "start-10",
+        )}
+      >
+        {props.last ? null : <span className="absolute inset-y-0 start-0 w-px bg-current" />}
+        <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+      </span>
+    </>
   );
 }
