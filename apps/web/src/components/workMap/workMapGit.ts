@@ -57,6 +57,17 @@ const gitOfTree = Atom.family((serialized: string) => {
     );
     if (AsyncResult.isFailure(commits)) return "unavailable";
     if (!AsyncResult.isSuccess(commits)) return "checking";
+    const isLanded =
+      commits.value.commits.length === 0 && status.headSha !== baseResult.value.headSha;
+    const tip = isLanded
+      ? get(
+          revisionedQuery(
+            reviewEnvironment.branchCommits({ environmentId, input: { cwd, baseRef: "HEAD~1" } }),
+            heads,
+          ),
+        )
+      : null;
+    if (tip !== null && AsyncResult.isInitial(tip)) return "checking";
     const diff = get(
       revisionedQuery(
         reviewEnvironment.diffPreview({
@@ -74,6 +85,10 @@ const gitOfTree = Atom.family((serialized: string) => {
       commits: commits.value.commits.length,
       moreCommits: commits.value.truncated,
       dirty: status.hasWorkingTreeChanges,
+      landedCommitAt:
+        tip !== null && AsyncResult.isSuccess(tip)
+          ? (tip.value.commits[0]?.committedAt ?? null)
+          : null,
       files: (files ?? []).map(({ path, additions, deletions }) => ({
         path,
         additions,

@@ -48,9 +48,11 @@ export const SECTION_COLOR: Record<WorkSection, string> = {
   stopped: "bg-destructive",
   working: "bg-info",
   uncommitted: "bg-warning/60",
+  unreviewed: "bg-success/70",
   unmerged: "bg-success",
+  merged: "bg-success/45",
   unknown: "bg-foreground/35",
-  done: "bg-success/45",
+  done: "bg-foreground/35",
   idle: "bg-foreground/20",
 };
 
@@ -62,7 +64,7 @@ const ACTIVITY_TONE_CLASS: Record<ActivityTone, string> = {
 
 const BAR_HEIGHT = ["h-px", "h-1.5", "h-3", "h-5"] as const;
 
-const NO_FACTS: WorkFacts = { updates: [], step: null, changedFiles: false, lastEditAt: null };
+const NO_FACTS: WorkFacts = { updates: [], step: null, lastEditAt: null };
 
 /** Longer than most commands and thoughts take, so worth a look. */
 export const QUIET_MINUTES = 10;
@@ -83,6 +85,7 @@ export function useWorker(thread: Shell, enabled = true) {
 export function WorkMapDetails(props: {
   readonly id: string;
   readonly card: WorkCard;
+  readonly section: WorkSection;
   readonly worker: ReturnType<typeof useWorker>;
   readonly git: WorkGit | undefined;
   readonly mainBranch: string | null;
@@ -92,8 +95,8 @@ export function WorkMapDetails(props: {
   const { card, nowMs } = props;
   const { projection, facts } = props.worker;
   const { thread } = card;
-  const ownState = threadWorkState(thread);
-  const working = ownState === "working";
+  const working = threadWorkState(thread) === "working";
+  const steps = props.git === undefined ? [] : workSteps(card, props.section);
   const git = gitFacts(props.git);
   const todo = working ? findLatestTaskList(projection)?.steps : undefined;
   const bars = working && projection !== null ? activityBars(projection.turnItems, nowMs) : [];
@@ -118,9 +121,7 @@ export function WorkMapDetails(props: {
       )}
       {working ? <NowLine thread={thread} facts={facts} nowMs={nowMs} /> : null}
       {todo?.some((step) => step.status !== "completed") ? <TodoLine steps={todo} /> : null}
-      <StepTrack
-        steps={workSteps({ state: ownState, changedFiles: facts.changedFiles, git: props.git })}
-      />
+      {steps.length === 0 ? null : <StepTrack steps={steps} />}
       {bars.some((bar) => bar.level > 0) ? (
         <div className="flex flex-col gap-1">
           <ActivityStrip bars={bars} />
@@ -273,6 +274,7 @@ function TodoLine(props: {
 
 const STEP_BAR_CLASS: Record<WorkStep["state"], string> = {
   done: "bg-success",
+  now: "bg-info",
   missing: "bg-warning",
   ahead: "bg-foreground/12",
 };
@@ -280,25 +282,31 @@ const STEP_BAR_CLASS: Record<WorkStep["state"], string> = {
 function StepTrack({ steps }: { readonly steps: readonly WorkStep[] }) {
   const gt = useGT();
   const labels: Record<WorkStage, string> = {
-    started: gt({ context: "milestone of an agent's work" })`Started`,
-    changes: gt({ context: "milestone of an agent's work: it changed files" })`Changes`,
-    commit: gt({ context: "milestone of an agent's work: it committed" })`Commit`,
-    report: gt({ context: "milestone of an agent's work: it reported back" })`Report`,
-    merge: gt({ context: "milestone of an agent's work: its branch is merged" })`Merge`,
+    work: gt({ context: "stage of an agent's task: it does the work" })`Work`,
+    review: gt({ context: "stage of an agent's task: another agent reviews it" })`Review`,
+    fixes: gt({ context: "stage of an agent's task: it fixes what the review found" })`Fixes`,
+    recheck: gt({ context: "stage of an agent's task: the fixes are reviewed" })`Recheck`,
+    merged: gt({ context: "stage of an agent's task: its branch is merged" })`Merged`,
   };
   return (
     <ol className="m-0 flex list-none gap-1 p-0">
       {steps.map(({ stage, state }) => (
-        <li key={stage} className="flex min-w-0 flex-1 flex-col gap-1">
+        <li
+          key={stage}
+          aria-current={state === "now" ? "step" : undefined}
+          className="flex min-w-0 flex-1 flex-col gap-1"
+        >
           <span aria-hidden className={cn("h-1 rounded-full", STEP_BAR_CLASS[state])} />
           <span
             className={cn(
               "flex items-center gap-0.5 text-2xs",
               state === "done"
                 ? "text-foreground"
-                : state === "missing"
-                  ? "text-warning-foreground"
-                  : "text-muted-foreground",
+                : state === "now"
+                  ? "font-medium text-info-foreground"
+                  : state === "missing"
+                    ? "text-warning-foreground"
+                    : "text-muted-foreground",
             )}
           >
             <span className="truncate">{labels[stage]}</span>
@@ -306,7 +314,7 @@ function StepTrack({ steps }: { readonly steps: readonly WorkStep[] }) {
               <CheckIcon role="img" aria-label={gt`done`} className="size-2.5 shrink-0" />
             ) : state === "missing" ? (
               <span className="sr-only">
-                <T context="a milestone an agent finished without">missing</T>
+                <T>Uncommitted changes</T>
               </span>
             ) : null}
           </span>

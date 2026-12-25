@@ -19,7 +19,9 @@ export type WorkSection =
   | Exclude<WorkState, "finished">
   | "reviewing"
   | "uncommitted"
+  | "unreviewed"
   | "unmerged"
+  | "merged"
   | "unknown"
   | "done";
 
@@ -30,6 +32,8 @@ export interface WorkCard {
   readonly helpers: readonly Shell[];
   /** When a review of it last ended, also one that is settled by now. */
   readonly reviewedAt: string | null;
+  /** It went back to work after its first review began, so to what that review found. */
+  readonly fixRound: boolean;
   readonly state: WorkState;
   /** The thread the state comes from: the worker, or the helper that is busy or blocked. */
   readonly source: Shell;
@@ -91,31 +95,46 @@ function ancestorKeys(
   return keys;
 }
 
-const REVIEW_NAME = /^(?:\S+ )?review\b[\s:·(-]*/i;
-const splitTitle = (title: string) => {
-  const [first = "", ...rest] = title.split(" · ");
-  return rest.length === 0
-    ? { issue: null, name: first.trim() }
-    : { issue: first.trim().toLowerCase(), name: rest.join(" · ").trim() };
-};
+const REVIEW_TITLE = /^(?:.*? · )?(?:\S+ )?review\b(?! fix)/i;
+const ISSUE_ID = /\b[A-Z][A-Z0-9]*-\d+\b/g;
 
-export const isReview = (thread: Pick<Shell, "title">) =>
-  REVIEW_NAME.test(splitTitle(thread.title).name);
+export const isReview = (thread: Pick<Shell, "title">) => REVIEW_TITLE.test(thread.title);
+
+const issuesOf = (title: string) => new Set(title.match(ISSUE_ID));
+const wordsOf = (title: string) =>
+  new Set(
+    title
+      .replace(ISSUE_ID, "")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]{3,}/gu)
+      ?.filter((word) => word !== "review" && word !== "second"),
+  );
 
 /**
  * The worker a review is about, by title: a tracer runs reviews in the main checkout, so nothing
- * else ties them. "BAK-1 · Review" goes with "BAK-1 · Menu", and "Review: menu" with "Menu page".
+ * else ties them. They share an issue, or most of the review's words when it names none.
  */
 function reviewedWorker(review: Shell, workers: readonly Shell[]): Shell | undefined {
-  const { issue, name } = splitTitle(review.title);
-  const subject = name.replace(REVIEW_NAME, "").trim().toLowerCase();
-  return workers.findLast(
-    (worker) =>
-      Date.parse(worker.createdAt) <= Date.parse(review.createdAt) &&
-      (issue === null
-        ? subject.length > 3 && worker.title.toLowerCase().includes(subject)
-        : splitTitle(worker.title).issue === issue),
-  );
+  const issues = issuesOf(review.title);
+  const words = wordsOf(review.title);
+  const startedMs = Date.parse(review.createdAt);
+  let best: Shell | undefined;
+  let bestShared = -1;
+  for (const worker of workers) {
+    const settledMs = worker.settledOverride === "settled" ? Date.parse(worker.settledAt!) : null;
+    if (Date.parse(worker.createdAt) > startedMs) continue;
+    if (settledMs !== null && settledMs <= startedMs) continue;
+    const shared = [...wordsOf(worker.title)].filter((word) => words.has(word)).length;
+    const fits =
+      issues.size > 0
+        ? [...issuesOf(worker.title)].some((issue) => issues.has(issue))
+        : shared > 0 && shared >= words.size * 0.6;
+    if (fits && shared >= bestShared) {
+      best = worker;
+      bestShared = shared;
+    }
+  }
+  return best;
 }
 
 export function buildWorkCards(input: {
@@ -162,21 +181,26 @@ export function buildWorkCards(input: {
     const source = threads.reduce((top, next) =>
       STATE_URGENCY[threadWorkState(next)] < STATE_URGENCY[threadWorkState(top)] ? next : top,
     );
-    const reviewEnds = byAge.flatMap((review) =>
-      review !== thread &&
-      isReview(review) &&
-      (threads.includes(review) || subjectOf.get(review) === thread) &&
-      review.latestRun?.status === "completed" &&
-      review.latestRun.completedAt
-        ? [review.latestRun.completedAt]
-        : [],
+    const reviews = byAge.filter(
+      (review) =>
+        review !== thread &&
+        isReview(review) &&
+        (threads.includes(review) || subjectOf.get(review) === thread),
     );
+    const reviewEnds = reviews.flatMap(({ latestRun }) =>
+      latestRun?.status === "completed" && latestRun.completedAt ? [latestRun.completedAt] : [],
+    );
+    const ranAt = thread.latestRun?.startedAt ?? thread.latestRun?.requestedAt;
     return {
       key,
       thread,
       helpers: threads.slice(1),
       reviewedAt:
         reviewEnds.toSorted((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null,
+      fixRound:
+        reviews[0] !== undefined &&
+        ranAt != null &&
+        Date.parse(ranAt) > Date.parse(reviews[0].createdAt),
       state: threadWorkState(source),
       source,
       ancestors: ancestorKeys(key, input.launchers),
@@ -216,6 +240,8 @@ export interface WorkGitFacts {
   /** The server lists no more than these. */
   readonly moreCommits: boolean;
   readonly dirty: boolean;
+  /** When the last commit of a branch was made that `target` has all of. */
+  readonly landedCommitAt: string | null;
   /** Everything that differs from `target`, uncommitted edits included. */
   readonly files: ReadonlyArray<{
     readonly path: string;
@@ -236,7 +262,16 @@ export function workSection(card: WorkCard, git: WorkGit | undefined): WorkSecti
   if (git === undefined) return "done";
   const facts = gitFacts(git);
   if (facts === null) return "unknown";
-  return facts.dirty ? "uncommitted" : facts.commits > 0 ? "unmerged" : "done";
+  if (facts.dirty) return "uncommitted";
+  if (facts.commits === 0) {
+    // A branch starts at a commit older than its worker, so a younger one is the worker's own.
+    const landedMs = Date.parse(facts.landedCommitAt ?? "");
+    return landedMs > Date.parse(card.thread.createdAt) ? "merged" : "done";
+  }
+  const reviewedMs = Date.parse(card.reviewedAt ?? "");
+  return reviewedMs >= Date.parse(card.thread.latestRun?.completedAt ?? "")
+    ? "unmerged"
+    : "unreviewed";
 }
 
 /** A tracer rests between its workers' reports. That is not the end of its work. */
@@ -249,12 +284,12 @@ export function branchSection(
   return head.state === "finished" && busy ? "working" : section;
 }
 
-export type WorkStatus = WorkSection | "fixing" | "finishing" | "reviewed";
+export type WorkStatus = WorkSection | "fixing" | "finishing" | "fixed" | "rechecking";
 
 /** An agent that edits nothing for this long, with all of it committed, is running its last checks. */
 const FINISHING_MS = 5 * 60_000;
 
-/** The word a row shows: its section, told apart by what a review and the last edit say. */
+/** The word a row shows: its section, told apart by the round of review and the last edit. */
 export function workStatus(input: {
   readonly card: WorkCard;
   readonly section: WorkSection;
@@ -263,16 +298,11 @@ export function workStatus(input: {
   readonly nowMs: number;
 }): WorkStatus {
   const { card, section, lastEditAt } = input;
-  const git = gitFacts(input.git);
-  const run = card.thread.latestRun;
-  const reviewedMs = card.reviewedAt === null ? null : Date.parse(card.reviewedAt);
-  if (section === "unmerged") {
-    const reviewed = reviewedMs !== null && reviewedMs >= Date.parse(run?.completedAt ?? "");
-    return reviewed ? "reviewed" : section;
-  }
+  if (section === "reviewing") return card.fixRound ? "rechecking" : section;
+  if (section === "unreviewed") return card.fixRound ? "fixed" : section;
   if (section !== "working" || card.source !== card.thread) return section;
-  const startedAt = run?.startedAt ?? run?.requestedAt;
-  if (reviewedMs !== null && startedAt && Date.parse(startedAt) >= reviewedMs) return "fixing";
+  if (card.fixRound) return "fixing";
+  const git = gitFacts(input.git);
   const committed = git !== null && git.commits > 0 && !git.dirty;
   return committed && lastEditAt !== null && input.nowMs - Date.parse(lastEditAt) >= FINISHING_MS
     ? "finishing"
@@ -323,7 +353,8 @@ export function findFileClashes(
 ): readonly FileClash[] {
   const byPath = new Map<string, { key: string; path: string; cards: WorkCard[] }>();
   for (const card of cards) {
-    if (workSection(card, gitOf(card)) === "done") continue;
+    const section = workSection(card, gitOf(card));
+    if (section === "done" || section === "merged") continue;
     for (const { path } of gitFacts(gitOf(card))?.files ?? []) {
       if (GENERATED_FILE.test(path)) continue;
       const key = `${card.thread.environmentId}:${card.thread.projectId}:${path}`;
@@ -440,15 +471,13 @@ export interface WorkFacts {
     /** When it started, or ended if it is over. */
     readonly at: string;
   } | null;
-  /** A turn of it changed files, whatever became of them. */
-  readonly changedFiles: boolean;
   readonly lastEditAt: string | null;
 }
 
 const MAX_UPDATES = 5;
 
 export function deriveWorkFacts(
-  projection: Pick<ThreadStructure, "messages" | "turnItems" | "checkpoints">,
+  projection: Pick<ThreadStructure, "messages" | "turnItems">,
   activeRunId: string | null,
 ): WorkFacts {
   const updates: WorkUpdate[] = [];
@@ -463,7 +492,6 @@ export function deriveWorkFacts(
   return {
     updates,
     step: activeRunId === null ? null : liveStep(projection.turnItems, activeRunId),
-    changedFiles: projection.checkpoints.some((checkpoint) => checkpoint.files.length > 0),
     lastEditAt: lastEditAt(projection.turnItems),
   };
 }
@@ -500,38 +528,31 @@ function liveStep(items: readonly TurnItem[], activeRunId: string): WorkFacts["s
   return latest;
 }
 
-export type WorkStage = "started" | "changes" | "commit" | "report" | "merge";
+export type WorkStage = "work" | "review" | "fixes" | "recheck" | "merged";
 
 export interface WorkStep {
   readonly stage: WorkStage;
-  /** `missing`: it finished without this one. */
-  readonly state: "done" | "missing" | "ahead";
+  /** `missing`: it finished without committing. */
+  readonly state: "done" | "now" | "missing" | "ahead";
 }
 
-/**
- * The milestones git and the thread can prove. A branch with nothing left on it gets no merge step:
- * its changes may have been merged or thrown away, and git cannot tell which.
- */
-export function workSteps(input: {
-  readonly state: WorkState;
-  readonly changedFiles: boolean;
-  /** Undefined without a worktree. */
-  readonly git: WorkGit | undefined;
-}): readonly WorkStep[] {
-  const git = gitFacts(input.git);
-  const finished = input.state === "finished";
-  const changed = input.changedFiles || (git !== null && (git.files.length > 0 || git.commits > 0));
-  const nothingLeft = finished && git !== null && git.commits === 0 && !git.dirty;
-  const step = (stage: WorkStage, done: boolean, missing = false): WorkStep => ({
+/** The way of a branch into its target. Fixes and a recheck join it once they happen. */
+export function workSteps(card: WorkCard, section: WorkSection): readonly WorkStep[] {
+  if (section === "done" || section === "unknown" || section === "idle") return [];
+  const stages: readonly WorkStage[] = card.fixRound
+    ? ["work", "review", "fixes", "recheck", "merged"]
+    : section === "merged" && card.reviewedAt === null
+      ? ["work", "merged"]
+      : ["work", "review", "merged"];
+  if (section === "merged") return stages.map((stage) => ({ stage, state: "done" }));
+  // A review follows the work or the fixes, so either round takes the stages before the last.
+  const mergeAt = stages.length - 1;
+  const busy = card.state !== "finished";
+  const reviewing = busy ? isReview(card.source) : section === "unreviewed";
+  const current = section === "unmerged" ? mergeAt : reviewing ? mergeAt - 1 : mergeAt - 2;
+  const currentState = busy ? "now" : section === "uncommitted" ? "missing" : "ahead";
+  return stages.map((stage, index) => ({
     stage,
-    state: missing ? "missing" : done ? "done" : "ahead",
-  });
-  const onBranch = git !== null && !nothingLeft;
-  return [
-    step("started", true),
-    ...(changed || onBranch ? [step("changes", changed)] : []),
-    ...(onBranch ? [step("commit", git.commits > 0, finished && git.dirty)] : []),
-    step("report", finished),
-    ...(onBranch ? [step("merge", false)] : []),
-  ];
+    state: index < current ? "done" : index === current ? currentState : "ahead",
+  }));
 }

@@ -45,6 +45,7 @@ const git = (files: readonly string[], extra: Partial<WorkGitFacts> = {}): WorkG
   commits: 1,
   moreCommits: false,
   dirty: false,
+  landedCommitAt: null,
   files: files.map((path) => ({ path, additions: 1, deletions: 0 })),
   ...extra,
 });
@@ -105,6 +106,9 @@ describe("buildWorkCards", () => {
         shell("r1", { ...main, title: "BAK-1 · Second review (fixes)", createdAt: minutesAgo(9) }),
         shell("r2", { ...main, title: "Review: opening hours", createdAt: minutesAgo(8) }),
         shell("r3", { ...main, title: "BAK-9 · Review", createdAt: minutesAgo(7) }),
+        shell("app", { title: "BAK-4 app · Orders" }),
+        shell("server", { title: "BAK-4 server · Orders" }),
+        shell("r4", { ...main, title: "Review BAK-4 app orders", createdAt: minutesAgo(6) }),
       ],
       launchers: {},
       now: NOW,
@@ -113,6 +117,8 @@ describe("buildWorkCards", () => {
       ["menu", "r1"],
       ["hours", "r2"],
       ["form"],
+      ["app", "r4"],
+      ["server"],
       ["r3"],
     ]);
   });
@@ -191,9 +197,14 @@ describe("threadWorkState", () => {
 describe("workSection", () => {
   it("lists a finished branch as done only when git says nothing is left on it", () => {
     const card = buildWorkCards({ threads: [shell("a")], launchers: {}, now: NOW }).cards[0]!;
-    expect(workSection(card, git(["a.ts"]))).toBe("unmerged");
+    expect(workSection(card, git(["a.ts"]))).toBe("unreviewed");
     expect(workSection(card, git(["a.ts"], { dirty: true }))).toBe("uncommitted");
     expect(workSection(card, git([], { commits: 0 }))).toBe("done");
+    // The commit the branch started from is older than the worker, its own is younger.
+    const landed = (minutes: number) =>
+      workSection(card, git([], { commits: 0, landedCommitAt: minutesAgo(minutes) }));
+    expect(landed(90)).toBe("done");
+    expect(landed(20)).toBe("merged");
     expect(workSection(card, "checking")).toBe("unknown");
     expect(workSection(card, "unavailable")).toBe("unknown");
     expect(workSection(card, undefined)).toBe("done");
@@ -230,13 +241,16 @@ describe("workStatus", () => {
   });
   const settled = { settledOverride: "settled", settledAt: minutesAgo(9) };
 
-  it("follows a worker through its review and the fixes, also once the review is settled", () => {
-    const busy = { ...working, latestRun: { status: "running", startedAt: minutesAgo(5) } };
-    expect(statusOf(ran(50, 31), null)).toBe("unmerged");
+  it("follows a branch through its review, the fixes and the recheck", () => {
+    const busy = { ...working, latestRun: { status: "running", startedAt: minutesAgo(8) } };
+    const reviewed = { ...ran(30, 10), ...settled };
+    expect(statusOf(ran(50, 31), null)).toBe("unreviewed");
     expect(statusOf(ran(50, 31), working)).toBe("reviewing");
-    expect(statusOf(ran(50, 31), { ...ran(30, 10), ...settled })).toBe("reviewed");
-    expect(statusOf(busy, { ...ran(30, 10), ...settled })).toBe("fixing");
-    expect(statusOf(ran(5, 1), { ...ran(30, 10), ...settled })).toBe("unmerged");
+    expect(statusOf(ran(50, 31), ran(30, 10))).toBe("unmerged");
+    expect(statusOf(busy, reviewed)).toBe("fixing");
+    expect(statusOf(ran(8, 5), reviewed)).toBe("fixed");
+    expect(statusOf(ran(8, 5), working)).toBe("rechecking");
+    expect(statusOf(ran(8, 5), ran(4, 1))).toBe("unmerged");
   });
 
   it("calls a worker finishing only with all of it committed and no recent edit", () => {
@@ -271,22 +285,32 @@ describe("supervisingTracer", () => {
 });
 
 describe("workSteps", () => {
-  const stateOf = (input: Partial<Parameters<typeof workSteps>[0]>) =>
-    Object.fromEntries(
-      workSteps({ state: "finished", changedFiles: true, git: git(["a.ts"]), ...input }).map(
-        (step) => [step.stage, step.state],
-      ),
-    );
+  const stepsOf = (worker: object, review: object | null, facts = git(["a.ts"])) => {
+    const threads = [shell("w", { title: "BAK-1 · Menu", ...worker })];
+    if (review !== null) {
+      threads.push(shell("r", { title: "BAK-1 · Review", createdAt: minutesAgo(30), ...review }));
+    }
+    const card = buildWorkCards({ threads, launchers: {}, now: NOW }).cards[0]!;
+    return workSteps(card, workSection(card, facts)).map(({ stage, state }) => `${stage} ${state}`);
+  };
+  const ran = (from: number, to: number) => ({
+    latestRun: { status: "completed", startedAt: minutesAgo(from), completedAt: minutesAgo(to) },
+  });
+  const merged = git([], { commits: 0, landedCommitAt: minutesAgo(20) });
 
-  it("marks a commit it finished without, and claims no merge", () => {
-    expect(stateOf({})).toMatchObject({ commit: "done", report: "done", merge: "ahead" });
-    expect(stateOf({ git: git([], { commits: 0, dirty: true }) })).toMatchObject({
-      commit: "missing",
-      merge: "ahead",
-    });
-    const settledGit = { started: "done", changes: "done", report: "done" };
-    expect(stateOf({ git: git([], { commits: 0 }) })).toEqual(settledGit);
-    expect(stateOf({ git: "unavailable" })).toEqual(settledGit);
+  it("adds the fix round only once it happens, and claims no review that never ran", () => {
+    expect(stepsOf(working, null)).toEqual(["work now", "review ahead", "merged ahead"]);
+    expect(stepsOf(ran(50, 31), working)).toEqual(["work done", "review now", "merged ahead"]);
+    expect(stepsOf(ran(8, 5), working)).toEqual([
+      "work done",
+      "review done",
+      "fixes done",
+      "recheck now",
+      "merged ahead",
+    ]);
+    expect(stepsOf(ran(50, 31), null, merged)).toEqual(["work done", "merged done"]);
+    const dirty = git(["a.ts"], { dirty: true });
+    expect(stepsOf(ran(50, 31), null, dirty)[0]).toBe("work missing");
   });
 });
 

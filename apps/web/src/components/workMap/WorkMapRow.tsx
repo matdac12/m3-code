@@ -21,6 +21,7 @@ import {
   type WorkerTrigger,
 } from "./WorkMapDetails";
 import {
+  isReview,
   takesLong,
   threadWorkState,
   workStatus,
@@ -60,7 +61,7 @@ export function WorkMapRow(props: {
   const todo = section === "working" ? (findLatestTaskList(worker.projection)?.steps ?? []) : [];
   const since = stateSince(card.source, card.state);
   const slow = !summary && takesLong(section, since, nowMs);
-  const quiet = section === "done" || section === "idle";
+  const quiet = section === "merged" || section === "done" || section === "idle";
   return (
     <li className="relative flex min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 hover:bg-fill-hover/50">
       <div className="flex min-w-0 items-center gap-2">
@@ -115,13 +116,14 @@ export function WorkMapRow(props: {
         ) : summary ? (
           <LineText>{summary}</LineText>
         ) : quiet || (expanded && card.source === thread && card.state !== "stopped") ? null : (
-          <LatestLine card={card} git={props.git} nowMs={nowMs} />
+          <LatestLine card={card} section={section} git={props.git} nowMs={nowMs} />
         )}
       </div>
       {expanded ? (
         <WorkMapDetails
           id={detailsId}
           card={card}
+          section={section}
           worker={worker}
           git={props.git}
           mainBranch={props.mainBranch}
@@ -141,8 +143,11 @@ const STATUS_CLASS: Record<WorkStatus, string> = {
   finishing: "text-info-foreground",
   reviewing: "text-info-foreground",
   uncommitted: "text-warning-foreground",
+  rechecking: "text-info-foreground",
+  unreviewed: "text-foreground",
+  fixed: "text-foreground",
   unmerged: "text-success-foreground",
-  reviewed: "text-success-foreground",
+  merged: "text-success-foreground",
   unknown: "text-muted-foreground",
   done: "text-muted-foreground",
   idle: "text-muted-foreground",
@@ -159,7 +164,12 @@ function useStatusLabels(): Record<WorkStatus, string> {
     reviewing: gt({ context: "status: a review of an agent's work is running" })`Reviewing`,
     uncommitted: gt({ context: "status: an agent finished without a commit" })`Not committed`,
     unmerged: gt({ context: "status: an agent's branch waits to be merged" })`To merge`,
-    reviewed: gt({ context: "status: an agent's work was reviewed, not merged" })`Reviewed`,
+    rechecking: gt({
+      context: "status: the fixes after a review are being reviewed",
+    })`Rechecking`,
+    unreviewed: gt({ context: "status: an agent finished, nobody reviewed it yet" })`To review`,
+    fixed: gt({ context: "status: an agent fixed what a review found, not rechecked yet" })`Fixed`,
+    merged: gt({ context: "status: an agent's branch is in the main one" })`Merged`,
     unknown: gt`Finished`,
     done: gt({ context: "status: nothing is left to do for an agent" })`Done`,
     idle: gt`Not started`,
@@ -187,6 +197,7 @@ function LineText({ children }: { readonly children: ReactNode }) {
 /** The latest words of whoever is busy on it, or why nothing moves. */
 function LatestLine(props: {
   readonly card: WorkCard;
+  readonly section: WorkSection;
   readonly git: WorkGit | undefined;
   readonly nowMs: number;
 }) {
@@ -204,7 +215,9 @@ function LatestLine(props: {
     );
   }
   if (!live) {
-    const message = source.source.latestVisibleMessage;
+    // Before a merge the verdict matters more than the worker's report.
+    const review = props.section === "unmerged" ? props.card.helpers.findLast(isReview) : undefined;
+    const message = (review ?? source).source.latestVisibleMessage;
     if (props.git === "unavailable") {
       return (
         <LineText>
