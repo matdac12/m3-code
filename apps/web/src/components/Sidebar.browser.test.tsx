@@ -163,6 +163,57 @@ describe("sidebar header new thread", () => {
   });
 });
 
+describe("sidebar captain cards", () => {
+  it("lists a pinned tracer once, above its project's threads, and folds them", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    stack.defer(() => localStorage.removeItem("captain:sidebar:folded"));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+    const bakery = project("bakery");
+    const other = project("other");
+    vi.mocked(useProjects).mockReturnValue([bakery, other]);
+    const shell = (projectId: ProjectId, index: number, title: string, pinned = false) => ({
+      ...threadShell(projectId, index),
+      title,
+      pinnedAt: pinned ? "2026-01-02T00:00:00.000Z" : null,
+    });
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      shell(bakery.id, 1, "Worker one"),
+      shell(bakery.id, 2, "Worker two"),
+      shell(bakery.id, 3, "TRACER", true),
+      shell(other.id, 4, "Plain thread"),
+    ]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn(),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const titles = () =>
+      [...document.querySelectorAll("[data-thread-item]")].map(
+        (row) => /TRACER|Worker one|Worker two|Plain thread/.exec(row.textContent ?? "")?.[0],
+      );
+    await expect.element(screen.getByText("TRACER")).toBeVisible();
+    expect(titles()[0]).toBe("TRACER");
+    expect(titles().toSorted()).toEqual(["Plain thread", "TRACER", "Worker one", "Worker two"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide threads" }));
+    await vi.waitFor(() => expect(titles()).toEqual(["TRACER", "Plain thread"]));
+    await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
+    await vi.waitFor(() => expect(titles()).toHaveLength(4));
+  });
+});
+
 // regression: #38623 unsent drafts are listed but mod+1..9 skipped them
 describe("sidebar numbered jumps", () => {
   it("numbers the unsent draft below the Idle threads above it", async () => {

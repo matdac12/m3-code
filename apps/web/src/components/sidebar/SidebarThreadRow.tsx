@@ -55,6 +55,7 @@ import {
   GitBranchIcon,
   PinIcon,
   PinOffIcon,
+  StarIcon,
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
@@ -164,6 +165,11 @@ import {
   type SidebarRowToken,
 } from "./sidebarRowLayout";
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
+import {
+  SidebarCaptainDetail,
+  SidebarCaptainToggle,
+  type SidebarCaptain,
+} from "./SidebarCaptainDetail";
 import { firstTextLine, useThreadAsk } from "./useThreadAsk";
 import { isListedUnread, isMarkedUnread, useUnreadExpiredBefore } from "./unreadExpiry";
 import { observeVisibleAnimation, turnOnTimer } from "~/lib/visibleAnimation";
@@ -1055,6 +1061,8 @@ type SidebarThreadRowProps = {
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  /** Folder rows: this thread leads its project, and its row is a card. */
+  captain?: SidebarCaptain | undefined;
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -1303,13 +1311,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     props.wokeAt,
     gt,
   );
-  const shouldRecede = shouldRecedeThreadListRow({
+  const recedes = shouldRecedeThreadListRow({
     status,
     isUnread,
     isWoke,
     isActive: props.isActive,
     isSelected,
   });
+  // A captain leads its project, so its card keeps full strength.
+  const shouldRecede = props.captain === undefined && recedes;
   const isWokeStatus = topStatus?.icon === "woke";
   // After a six hour gap a result stops counting as unread in the list; the thread keeps its mark.
   const unreadExpiredBefore = useUnreadExpiredBefore();
@@ -2396,18 +2406,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
+    const captain = props.captain;
+    const stacked = multiline || captain !== undefined;
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
     // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
-      metaLine !== null && multiline
-        ? outline
-          ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
+      captain !== undefined
+        ? captain.counts.length > 0
+          ? "[contain-intrinsic-size:auto_--spacing(18)]"
           : "[contain-intrinsic-size:auto_--spacing(13.5)]"
-        : outline
-          ? "[contain-intrinsic-size:auto_--spacing(6)]"
-          : "[contain-intrinsic-size:auto_--spacing(9)]",
+        : metaLine !== null && multiline
+          ? outline
+            ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
+            : "[contain-intrinsic-size:auto_--spacing(13.5)]"
+          : outline
+            ? "[contain-intrinsic-size:auto_--spacing(6)]"
+            : "[contain-intrinsic-size:auto_--spacing(9)]",
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
@@ -2484,11 +2500,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               className={cn(
                 rowSurfaceClassName,
                 outline && skipOffscreenClassName,
-                multiline
+                stacked
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline ? "ps-3" : inFolder && captain === undefined && "ps-9",
+                captain !== undefined &&
+                  !props.isActive &&
+                  !isSelected &&
+                  "bg-sidebar-foreground/6",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2501,7 +2521,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {/* `contents` keeps one-line rows a single flex row. */}
-          <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+          <div className={stacked ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+            {captain !== undefined ? (
+              <StarIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+            ) : null}
             {inFolder ? null : (
               <span
                 className={cn(
@@ -2572,6 +2595,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       {/* The clock tells a wake time from an age at a glance. */}
                       <AlarmClockIcon aria-hidden className="size-3" />
                       {props.snoozeWakeLabelText}
+                    </span>
+                  ) : captain !== undefined && topStatus ? (
+                    <span className="text-xs">
+                      <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
                     </span>
                   ) : (inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
@@ -2680,8 +2707,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {props.sweepAction !== null ? dragDestination : null}
+            {captain?.onToggle ? (
+              <SidebarCaptainToggle folded={captain.folded} onToggle={captain.onToggle} />
+            ) : null}
           </div>
           {multiline ? metaLine : null}
+          {captain !== undefined ? (
+            <SidebarCaptainDetail
+              threadRef={threadRef}
+              live={leaseLiveStatus}
+              counts={captain.counts}
+            />
+          ) : null}
         </ThreadHoverCardTrigger>
       </li>
     );
