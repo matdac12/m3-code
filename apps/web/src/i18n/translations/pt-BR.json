@@ -23684,5 +23684,97 @@
   "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
-  "e5177b1f90ac651e": "Open waiting on you"
+  "e5177b1f90ac651e": "Open waiting on you",
+  "dca0aef25a31d71f": "Mostrar mapa de trabalho",
+  "9ec6ebb3c1d9ff1c": "Mapa de trabalho",
+  "bdbde0151760e0b8": "Mapa de trabalho",
+  "1216e5799e246eb6": "Veja em que ponto está cada worker deste tracer.",
+  "8764ad5f9410d0e3": ["há ", ["minutes"], " min"],
+  "5e9640318e12137d": ["há ", ["minutes"], " min"],
+  "57612a8d826d9310": "A máquina dele está offline",
+  "ed16c8f158880d22": "Reconectando à máquina dele",
+  "040e3fdb93a3f147": "Aguardando algo que iniciou",
+  "176f1a7814d92866": "Preparando",
+  "dd9047fb930aa026": ["Editando ", ["file"]],
+  "8440a7d4e405dcef": "Pesquisando no código",
+  "8bd69e3b5ba36d68": "Pesquisando na web",
+  "e4f4e24405bf420f": ["Lendo ", ["file"]],
+  "f632c008bed57079": "Iniciado",
+  "6ee2ced227c35b49": "Mudanças",
+  "bb853735680e43d8": "Commit",
+  "d8dd2afde759f37a": "Relatório",
+  "4b05475c95f9ddf7": "Merge",
+  "d71258e01755f4ff": [
+    "Atividade em ",
+    ["active"],
+    " dos últimos 30 intervalos de dois minutos: ",
+    ["edits"],
+    " com edições, ",
+    ["commands"],
+    " com comandos"
+  ],
+  "7ac257ae40220c1f": [["count"], "+ commits"],
+  "c7a5ce82a5328a00": [
+    ["count", "plural", { "one": [["count"], " commit"], "other": [["count"], " commits"] }]
+  ],
+  "35b1105fc77744c5": "Parou antes do fim",
+  "153dca26049e2574": "Concluído",
+  "fd0a7c2b18ce228b": "Não iniciado",
+  "4149c34b60eb401f": ["iniciado por ", { "i": 1, "v": "v" }],
+  "6aae8ca25ebd3c77": "Atualizações",
+  "3c9a41b25dc73aa7": "Aguarda algo que só você pode fazer, como entrar na conta.",
+  "faf4af5def94241d": "Aguarda sua resposta.",
+  "16d4c8a9c3a66529": "Último",
+  "d3658a880316e42d": "Agora",
+  "6a21dedba1f9c883": ["Etapa ", { "i": 1, "v": "v" }, " de ", { "i": 2, "v": "v" }],
+  "49bc97c8c2f2e6d1": "faltando",
+  "c0857dbdfeb976fd": ["em ", { "i": 1, "v": "v" }],
+  "e1afa3f19c17d45f": "Alterações",
+  "13240d5a4bd2a82a": "Verificando o branch…",
+  "6a0046a8ec94d83d": "Não dá para comparar o branch; confira antes de fechar",
+  "1bf8f3457f22e84f": "Trabalhando",
+  "64788ad11180d4cf": "Concluído, mas sem commit",
+  "e1335bf6eb360613": "Concluído, ainda sem merge",
+  "615ea0918f1116b4": "Concluído, branch não verificado",
+  "afc86129980205bf": "Concluído, nada para fazer merge",
+  "36eda4907d1b7e74": "Encerrados hoje",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " precisa de você"], "other": [["count"], " precisam de você"] }
+    ]
+  ],
+  "d3a96577d016bf28": [["count"], " pararam antes do fim"],
+  "13b747bec2650cd3": [["count"], " sem commit"],
+  "66d7410cc5033481": [["count"], " para merge"],
+  "8ab9befa28d06818": [["count"], " não verificados"],
+  "f74db8433b1cf6bc": [["count"], " não iniciados"],
+  "a739c2a8ea8c88fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["branch"], " tem ", ["count"], " commit sem push"],
+        "other": [["branch"], " tem ", ["count"], " commits sem push"]
+      }
+    ]
+  ],
+  "1277a4064796f11f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " arquivo foi alterado por mais de um worker"],
+        "other": [["count"], " arquivos foram alterados por mais de um worker"]
+      }
+    ]
+  ],
+  "2c8c9802f75e3785": "Procurando os workers…",
+  "ebd6b53ad9d00ac3": "Nenhum worker ainda",
+  "558d77d4cc01ed36": "As conversas deste tracer aparecem aqui, com o que cada uma está fazendo.",
+  "4daf5c5d03e6ca77": "Edição",
+  "6f043492a3bbd3da": "Comandos",
+  "b00fb6d8d8986b17": "Leitura, outros",
+  "8c09ad82b93257f4": "Última hora"
 }

@@ -23783,5 +23783,97 @@
   "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
-  "e5177b1f90ac651e": "Open waiting on you"
+  "e5177b1f90ac651e": "Open waiting on you",
+  "dca0aef25a31d71f": "Afficher la carte du travail",
+  "9ec6ebb3c1d9ff1c": "Carte du travail",
+  "bdbde0151760e0b8": "Carte du travail",
+  "1216e5799e246eb6": "Voyez où en est chaque worker de ce tracer.",
+  "8764ad5f9410d0e3": ["il y a ", ["minutes"], " min"],
+  "5e9640318e12137d": ["depuis ", ["minutes"], " min"],
+  "57612a8d826d9310": "Sa machine est hors ligne",
+  "ed16c8f158880d22": "Reconnexion à sa machine",
+  "040e3fdb93a3f147": "Attend quelque chose qu'il a lancé",
+  "176f1a7814d92866": "Préparation",
+  "dd9047fb930aa026": ["Modifie ", ["file"]],
+  "8440a7d4e405dcef": "Recherche dans le code",
+  "8bd69e3b5ba36d68": "Recherche sur le web",
+  "e4f4e24405bf420f": ["Lit ", ["file"]],
+  "f632c008bed57079": "Démarré",
+  "6ee2ced227c35b49": "Modifs",
+  "bb853735680e43d8": "Commit",
+  "d8dd2afde759f37a": "Rapport",
+  "4b05475c95f9ddf7": "Merge",
+  "d71258e01755f4ff": [
+    "Activité dans ",
+    ["active"],
+    " des 30 dernières tranches de deux minutes : ",
+    ["edits"],
+    " avec des modifications, ",
+    ["commands"],
+    " avec des commandes"
+  ],
+  "7ac257ae40220c1f": [["count"], "+ commits"],
+  "c7a5ce82a5328a00": [
+    ["count", "plural", { "one": [["count"], " commit"], "other": [["count"], " commits"] }]
+  ],
+  "35b1105fc77744c5": "Arrêté avant la fin",
+  "153dca26049e2574": "Terminé",
+  "fd0a7c2b18ce228b": "Pas démarré",
+  "4149c34b60eb401f": ["lancé par ", { "i": 1, "v": "v" }],
+  "6aae8ca25ebd3c77": "Nouvelles",
+  "3c9a41b25dc73aa7": "Il attend quelque chose que vous seul pouvez faire, comme vous connecter.",
+  "faf4af5def94241d": "Il attend votre réponse.",
+  "16d4c8a9c3a66529": "Dernier",
+  "d3658a880316e42d": "En cours",
+  "6a21dedba1f9c883": ["Étape ", { "i": 1, "v": "v" }, " sur ", { "i": 2, "v": "v" }],
+  "49bc97c8c2f2e6d1": "manquant",
+  "c0857dbdfeb976fd": ["vers ", { "i": 1, "v": "v" }],
+  "e1afa3f19c17d45f": "Modifications",
+  "13240d5a4bd2a82a": "Vérification de sa branche…",
+  "6a0046a8ec94d83d": "Impossible de comparer sa branche, regardez avant de fermer",
+  "1bf8f3457f22e84f": "Au travail",
+  "64788ad11180d4cf": "Terminé, mais sans commit",
+  "e1335bf6eb360613": "Terminé, pas encore fusionné",
+  "615ea0918f1116b4": "Terminé, branche non vérifiée",
+  "afc86129980205bf": "Terminé, rien à fusionner",
+  "36eda4907d1b7e74": "Clôturés aujourd'hui",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " a besoin de vous"], "other": [["count"], " ont besoin de vous"] }
+    ]
+  ],
+  "d3a96577d016bf28": [["count"], " arrêtés avant la fin"],
+  "13b747bec2650cd3": [["count"], " sans commit"],
+  "66d7410cc5033481": [["count"], " à fusionner"],
+  "8ab9befa28d06818": [["count"], " non vérifiés"],
+  "f74db8433b1cf6bc": [["count"], " pas démarrés"],
+  "a739c2a8ea8c88fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["branch"], " a ", ["count"], " commit non poussé"],
+        "other": [["branch"], " a ", ["count"], " commits non poussés"]
+      }
+    ]
+  ],
+  "1277a4064796f11f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fichier a été modifié par plusieurs workers"],
+        "other": [["count"], " fichiers ont été modifiés par plusieurs workers"]
+      }
+    ]
+  ],
+  "2c8c9802f75e3785": "Recherche de ses workers…",
+  "ebd6b53ad9d00ac3": "Pas encore de workers",
+  "558d77d4cc01ed36": "Les fils de ce tracer s'affichent ici, avec ce que fait chacun.",
+  "4daf5c5d03e6ca77": "Modification",
+  "6f043492a3bbd3da": "Commandes",
+  "b00fb6d8d8986b17": "Lecture, autres",
+  "8c09ad82b93257f4": "Dernière heure"
 }

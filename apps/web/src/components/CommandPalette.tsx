@@ -79,6 +79,7 @@ import {
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
+  MapIcon,
   MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
@@ -100,6 +101,7 @@ import {
   readSidebarHistoryShelves,
   subscribeSidebarHistoryShelves,
 } from "./sidebar/sidebarHistoryShelves";
+import { isCaptainThread } from "./sidebar/captainFolders";
 import {
   useDeferredValue,
   useEffect,
@@ -1848,6 +1850,18 @@ function OpenCommandPaletteDialog(props: {
         useRightPanelStore.getState().open(threadRef, "subagents");
       },
     });
+    if (isCaptainThread(activeThread)) {
+      actionItems.push({
+        kind: "action",
+        value: "action:open-work-map",
+        searchTerms: ["work map", "workers", "tracer", "status", "progress", "overview", "panel"],
+        title: gt`Show work map`,
+        icon: <MapIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          useRightPanelStore.getState().open(threadRef, "work-map");
+        },
+      });
+    }
   }
 
   if (activeThread !== null && canShareActiveThreadWithGuest) {

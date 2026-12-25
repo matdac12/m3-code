@@ -2264,6 +2264,8 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       ...base,
       type: Schema.Literal("command_execution"),
       input: Schema.String,
+      /** What the command does, in the agent's words. Only newer servers send it. */
+      description: Schema.optional(Schema.String),
       output: Schema.optional(Schema.String),
       /** Set on the wire when output was withheld; fetch it with getTurnItem. */
       outputOmitted: Schema.optional(Schema.Boolean),

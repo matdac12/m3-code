@@ -25376,5 +25376,115 @@
   "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
-  "e5177b1f90ac651e": "Open waiting on you"
+  "e5177b1f90ac651e": "Open waiting on you",
+  "dca0aef25a31d71f": "Pokaż mapę pracy",
+  "9ec6ebb3c1d9ff1c": "Mapa pracy",
+  "bdbde0151760e0b8": "Mapa pracy",
+  "1216e5799e246eb6": "Zobacz, na jakim etapie jest każdy worker tego tracera.",
+  "8764ad5f9410d0e3": [["minutes"], " min temu"],
+  "5e9640318e12137d": ["od ", ["minutes"], " min"],
+  "57612a8d826d9310": "Jego komputer jest offline",
+  "ed16c8f158880d22": "Ponowne łączenie z jego komputerem",
+  "040e3fdb93a3f147": "Czeka na coś, co uruchomił",
+  "176f1a7814d92866": "Przygotowywanie",
+  "dd9047fb930aa026": ["Edytuje ", ["file"]],
+  "8440a7d4e405dcef": "Przeszukuje kod",
+  "8bd69e3b5ba36d68": "Szuka w internecie",
+  "e4f4e24405bf420f": ["Czyta ", ["file"]],
+  "f632c008bed57079": "Start",
+  "6ee2ced227c35b49": "Zmiany",
+  "bb853735680e43d8": "Commit",
+  "d8dd2afde759f37a": "Raport",
+  "4b05475c95f9ddf7": "Merge",
+  "d71258e01755f4ff": [
+    "Aktywność w ",
+    ["active"],
+    " z ostatnich 30 dwuminutowych odcinków: ",
+    ["edits"],
+    " z edycjami, ",
+    ["commands"],
+    " z poleceniami"
+  ],
+  "7ac257ae40220c1f": [["count"], "+ commitów"],
+  "c7a5ce82a5328a00": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit"],
+        "few": [["count"], " commity"],
+        "many": [["count"], " commitów"],
+        "other": [["count"], " commita"]
+      }
+    ]
+  ],
+  "35b1105fc77744c5": "Zatrzymane przed końcem",
+  "153dca26049e2574": "Gotowe",
+  "fd0a7c2b18ce228b": "Nierozpoczęte",
+  "4149c34b60eb401f": ["uruchomione przez ", { "i": 1, "v": "v" }],
+  "6aae8ca25ebd3c77": "Aktualizacje",
+  "3c9a41b25dc73aa7": "Czeka na coś, co możesz zrobić tylko Ty, na przykład logowanie.",
+  "faf4af5def94241d": "Czeka na Twoją odpowiedź.",
+  "16d4c8a9c3a66529": "Ostatnio",
+  "d3658a880316e42d": "Teraz",
+  "6a21dedba1f9c883": ["Krok ", { "i": 1, "v": "v" }, " z ", { "i": 2, "v": "v" }],
+  "49bc97c8c2f2e6d1": "brak",
+  "c0857dbdfeb976fd": ["do ", { "i": 1, "v": "v" }],
+  "e1afa3f19c17d45f": "Zmiany",
+  "13240d5a4bd2a82a": "Sprawdzanie gałęzi…",
+  "6a0046a8ec94d83d": "Nie można porównać gałęzi, sprawdź ją przed zamknięciem",
+  "1bf8f3457f22e84f": "Pracują",
+  "64788ad11180d4cf": "Gotowe, ale bez commita",
+  "e1335bf6eb360613": "Gotowe, jeszcze nie scalone",
+  "615ea0918f1116b4": "Gotowe, gałąź niesprawdzona",
+  "afc86129980205bf": "Gotowe, nic do scalenia",
+  "36eda4907d1b7e74": "Zakończone dzisiaj",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " czeka na Ciebie"],
+        "few": [["count"], " czekają na Ciebie"],
+        "many": [["count"], " czeka na Ciebie"],
+        "other": [["count"], " czeka na Ciebie"]
+      }
+    ]
+  ],
+  "d3a96577d016bf28": [["count"], " zatrzymane przed końcem"],
+  "13b747bec2650cd3": [["count"], " bez commita"],
+  "66d7410cc5033481": [["count"], " do scalenia"],
+  "8ab9befa28d06818": [["count"], " niesprawdzone"],
+  "f74db8433b1cf6bc": [["count"], " nierozpoczęte"],
+  "a739c2a8ea8c88fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["branch"], " ma ", ["count"], " niewypchnięty commit"],
+        "few": [["branch"], " ma ", ["count"], " niewypchnięte commity"],
+        "many": [["branch"], " ma ", ["count"], " niewypchniętych commitów"],
+        "other": [["branch"], " ma ", ["count"], " niewypchniętego commita"]
+      }
+    ]
+  ],
+  "1277a4064796f11f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " plik zmienił więcej niż jeden worker"],
+        "few": [["count"], " pliki zmienił więcej niż jeden worker"],
+        "many": [["count"], " plików zmienił więcej niż jeden worker"],
+        "other": [["count"], " pliku zmienił więcej niż jeden worker"]
+      }
+    ]
+  ],
+  "2c8c9802f75e3785": "Szukanie workerów…",
+  "ebd6b53ad9d00ac3": "Nie ma jeszcze workerów",
+  "558d77d4cc01ed36": "Tu pojawiają się wątki tego tracera i to, co każdy z nich robi.",
+  "4daf5c5d03e6ca77": "Edycja",
+  "6f043492a3bbd3da": "Polecenia",
+  "b00fb6d8d8986b17": "Czytanie, inne",
+  "8c09ad82b93257f4": "Ostatnia godzina"
 }

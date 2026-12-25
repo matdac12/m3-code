@@ -23746,5 +23746,97 @@
   "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
-  "e5177b1f90ac651e": "Open waiting on you"
+  "e5177b1f90ac651e": "Open waiting on you",
+  "dca0aef25a31d71f": "Arbeitskarte anzeigen",
+  "9ec6ebb3c1d9ff1c": "Arbeitskarte",
+  "bdbde0151760e0b8": "Arbeitskarte",
+  "1216e5799e246eb6": "Sieh, wo jeder Worker dieses Tracers steht.",
+  "8764ad5f9410d0e3": ["vor ", ["minutes"], " Min."],
+  "5e9640318e12137d": ["seit ", ["minutes"], " Min."],
+  "57612a8d826d9310": "Der Rechner ist offline",
+  "ed16c8f158880d22": "Verbindung zum Rechner wird wiederhergestellt",
+  "040e3fdb93a3f147": "Wartet auf etwas, das er gestartet hat",
+  "176f1a7814d92866": "Wird vorbereitet",
+  "dd9047fb930aa026": ["Bearbeitet ", ["file"]],
+  "8440a7d4e405dcef": "Durchsucht den Code",
+  "8bd69e3b5ba36d68": "Sucht im Web",
+  "e4f4e24405bf420f": ["Liest ", ["file"]],
+  "f632c008bed57079": "Gestartet",
+  "6ee2ced227c35b49": "Änderungen",
+  "bb853735680e43d8": "Commit",
+  "d8dd2afde759f37a": "Bericht",
+  "4b05475c95f9ddf7": "Merge",
+  "d71258e01755f4ff": [
+    "Aktivität in ",
+    ["active"],
+    " der letzten 30 Zwei-Minuten-Abschnitte: ",
+    ["edits"],
+    " mit Bearbeitungen, ",
+    ["commands"],
+    " mit Befehlen"
+  ],
+  "7ac257ae40220c1f": [["count"], "+ Commits"],
+  "c7a5ce82a5328a00": [
+    ["count", "plural", { "one": [["count"], " Commit"], "other": [["count"], " Commits"] }]
+  ],
+  "35b1105fc77744c5": "Vorzeitig gestoppt",
+  "153dca26049e2574": "Fertig",
+  "fd0a7c2b18ce228b": "Nicht gestartet",
+  "4149c34b60eb401f": ["gestartet von ", { "i": 1, "v": "v" }],
+  "6aae8ca25ebd3c77": "Updates",
+  "3c9a41b25dc73aa7": "Hier ist etwas nötig, das nur du tun kannst, etwa eine Anmeldung.",
+  "faf4af5def94241d": "Wartet auf deine Antwort.",
+  "16d4c8a9c3a66529": "Zuletzt",
+  "d3658a880316e42d": "Jetzt",
+  "6a21dedba1f9c883": ["Schritt ", { "i": 1, "v": "v" }, " von ", { "i": 2, "v": "v" }],
+  "49bc97c8c2f2e6d1": "fehlt",
+  "c0857dbdfeb976fd": ["nach ", { "i": 1, "v": "v" }],
+  "e1afa3f19c17d45f": "Änderungen",
+  "13240d5a4bd2a82a": "Branch wird geprüft…",
+  "6a0046a8ec94d83d": "Der Branch lässt sich nicht vergleichen, also sieh vor dem Schließen nach",
+  "1bf8f3457f22e84f": "In Arbeit",
+  "64788ad11180d4cf": "Fertig, aber nicht committet",
+  "e1335bf6eb360613": "Fertig, noch nicht gemergt",
+  "615ea0918f1116b4": "Fertig, Branch nicht geprüft",
+  "afc86129980205bf": "Fertig, nichts mehr zu mergen",
+  "36eda4907d1b7e74": "Heute abgeschlossen",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " braucht dich"], "other": [["count"], " brauchen dich"] }
+    ]
+  ],
+  "d3a96577d016bf28": [["count"], " vorzeitig gestoppt"],
+  "13b747bec2650cd3": [["count"], " nicht committet"],
+  "66d7410cc5033481": [["count"], " zu mergen"],
+  "8ab9befa28d06818": [["count"], " nicht geprüft"],
+  "f74db8433b1cf6bc": [["count"], " nicht gestartet"],
+  "a739c2a8ea8c88fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["branch"], " hat ", ["count"], " nicht gepushten Commit"],
+        "other": [["branch"], " hat ", ["count"], " nicht gepushte Commits"]
+      }
+    ]
+  ],
+  "1277a4064796f11f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Datei wurde von mehr als einem Worker geändert"],
+        "other": [["count"], " Dateien wurden von mehr als einem Worker geändert"]
+      }
+    ]
+  ],
+  "2c8c9802f75e3785": "Worker werden gesucht…",
+  "ebd6b53ad9d00ac3": "Noch keine Worker",
+  "558d77d4cc01ed36": "Hier erscheinen die Threads dieses Tracers und was jeder gerade tut.",
+  "4daf5c5d03e6ca77": "Bearbeiten",
+  "6f043492a3bbd3da": "Befehle",
+  "b00fb6d8d8986b17": "Lesen, Sonstiges",
+  "8c09ad82b93257f4": "Letzte Stunde"
 }

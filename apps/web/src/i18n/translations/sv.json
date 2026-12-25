@@ -23512,5 +23512,97 @@
   "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
-  "e5177b1f90ac651e": "Open waiting on you"
+  "e5177b1f90ac651e": "Open waiting on you",
+  "dca0aef25a31d71f": "Visa arbetskarta",
+  "9ec6ebb3c1d9ff1c": "Arbetskarta",
+  "bdbde0151760e0b8": "Arbetskarta",
+  "1216e5799e246eb6": "Se hur långt varje worker för den här tracern har kommit.",
+  "8764ad5f9410d0e3": ["för ", ["minutes"], " min sedan"],
+  "5e9640318e12137d": ["i ", ["minutes"], " min"],
+  "57612a8d826d9310": "Dess dator är offline",
+  "ed16c8f158880d22": "Återansluter till dess dator",
+  "040e3fdb93a3f147": "Väntar på något den startade",
+  "176f1a7814d92866": "Förbereder",
+  "dd9047fb930aa026": ["Redigerar ", ["file"]],
+  "8440a7d4e405dcef": "Söker i koden",
+  "8bd69e3b5ba36d68": "Söker på webben",
+  "e4f4e24405bf420f": ["Läser ", ["file"]],
+  "f632c008bed57079": "Startad",
+  "6ee2ced227c35b49": "Ändringar",
+  "bb853735680e43d8": "Commit",
+  "d8dd2afde759f37a": "Rapport",
+  "4b05475c95f9ddf7": "Merge",
+  "d71258e01755f4ff": [
+    "Aktivitet i ",
+    ["active"],
+    " av de senaste 30 tvåminutersperioderna: ",
+    ["edits"],
+    " med redigeringar, ",
+    ["commands"],
+    " med kommandon"
+  ],
+  "7ac257ae40220c1f": [["count"], "+ commits"],
+  "c7a5ce82a5328a00": [
+    ["count", "plural", { "one": [["count"], " commit"], "other": [["count"], " commits"] }]
+  ],
+  "35b1105fc77744c5": "Stoppade i förtid",
+  "153dca26049e2574": "Klar",
+  "fd0a7c2b18ce228b": "Inte startad",
+  "4149c34b60eb401f": ["startad av ", { "i": 1, "v": "v" }],
+  "6aae8ca25ebd3c77": "Uppdateringar",
+  "3c9a41b25dc73aa7": "Den väntar på något bara du kan göra, till exempel logga in.",
+  "faf4af5def94241d": "Den väntar på ditt svar.",
+  "16d4c8a9c3a66529": "Senast",
+  "d3658a880316e42d": "Nu",
+  "6a21dedba1f9c883": ["Steg ", { "i": 1, "v": "v" }, " av ", { "i": 2, "v": "v" }],
+  "49bc97c8c2f2e6d1": "saknas",
+  "c0857dbdfeb976fd": ["till ", { "i": 1, "v": "v" }],
+  "e1afa3f19c17d45f": "Ändringar",
+  "13240d5a4bd2a82a": "Kontrollerar dess gren…",
+  "6a0046a8ec94d83d": "Grenen kan inte jämföras, så titta innan du stänger",
+  "1bf8f3457f22e84f": "Arbetar",
+  "64788ad11180d4cf": "Klar, men inte committad",
+  "e1335bf6eb360613": "Klar, inte mergad än",
+  "615ea0918f1116b4": "Klar, grenen ej kontrollerad",
+  "afc86129980205bf": "Klar, inget kvar att merga",
+  "36eda4907d1b7e74": "Avslutade i dag",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " behöver dig"], "other": [["count"], " behöver dig"] }
+    ]
+  ],
+  "d3a96577d016bf28": [["count"], " stoppade i förtid"],
+  "13b747bec2650cd3": [["count"], " inte committade"],
+  "66d7410cc5033481": [["count"], " att merga"],
+  "8ab9befa28d06818": [["count"], " ej kontrollerade"],
+  "f74db8433b1cf6bc": [["count"], " inte startade"],
+  "a739c2a8ea8c88fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["branch"], " har ", ["count"], " commit du inte har pushat"],
+        "other": [["branch"], " har ", ["count"], " commits du inte har pushat"]
+      }
+    ]
+  ],
+  "1277a4064796f11f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil ändrades av mer än en worker"],
+        "other": [["count"], " filer ändrades av mer än en worker"]
+      }
+    ]
+  ],
+  "2c8c9802f75e3785": "Letar efter dess workers…",
+  "ebd6b53ad9d00ac3": "Inga workers än",
+  "558d77d4cc01ed36": "Den här tracerns trådar visas här, med vad var och en gör.",
+  "4daf5c5d03e6ca77": "Redigering",
+  "6f043492a3bbd3da": "Kommandon",
+  "b00fb6d8d8986b17": "Läsning, övrigt",
+  "8c09ad82b93257f4": "Senaste timmen"
 }

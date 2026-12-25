@@ -51,6 +51,7 @@ import {
   FileDiff,
   Files,
   Globe2,
+  MapIcon,
   MessagesSquare,
   Plus,
   TerminalSquare,
@@ -186,6 +187,8 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddSubagents?: (() => void) | undefined;
+  /** Absent beside threads that are not a tracer. */
+  onAddWorkMap?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -368,6 +371,8 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
   onAddSubagents?: (() => void) | undefined;
+  /** Absent beside threads that are not a tracer. */
+  onAddWorkMap?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -447,6 +452,18 @@ function RightPanelEmptyState(props: {
             shortcut: "A",
             available: props.subagentsAvailable,
             onClick: props.onAddSubagents,
+          },
+        ]
+      : []),
+    ...(props.onAddWorkMap
+      ? [
+          {
+            label: msg("Work map"),
+            description: msg("See where each of this tracer's workers stands."),
+            icon: MapIcon,
+            shortcut: "W",
+            available: true,
+            onClick: props.onAddWorkMap,
           },
         ]
       : []),
@@ -639,6 +656,8 @@ function surfaceTitle(
       return resolve(msg("Linked items"));
     case "subagents":
       return resolve(msg("Subagents"));
+    case "work-map":
+      return resolve(msg("Work map"));
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -756,6 +775,8 @@ function SurfaceIcon({
           ) : null}
         </>
       );
+    case "work-map":
+      return <MapIcon className="size-3 shrink-0" />;
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
@@ -1377,6 +1398,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...(props.onAddWorkMap
+      ? [
+          {
+            label: msg("Work map"),
+            icon: MapIcon,
+            shortcut: "W",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddWorkMap,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -1951,6 +1984,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
+            onAddWorkMap={props.onAddWorkMap}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}

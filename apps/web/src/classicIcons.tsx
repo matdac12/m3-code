@@ -740,6 +740,10 @@ export const MailOpenIcon = /* @__PURE__ */ draw(
     <path d="M.75 7a2 2 0 0 1 .85-1.64l5.25-3.69a2 2 0 0 1 2.3 0l5.25 3.69c.53.37.85.98.85 1.64v5.75a2 2 0 0 1-2 2H2.75a2 2 0 0 1-2-2Zm.25-.75 5.93 3.8a2 2 0 0 0 2.14 0L15 6.25" />
   </>,
 );
+export const MapIcon = /* @__PURE__ */ draw(
+  "map",
+  <path d="M5.75 2 1.5 3.75V14l4.25-1.75L10.25 14l4.25-1.75V2l-4.25 1.75zm0 0v10.25m4.5-8.5V14" />,
+);
 export const Maximize = /* @__PURE__ */ pierre("maximize", IconArrows);
 export const Maximize2Icon = /* @__PURE__ */ pierre("maximize2", IconArrows);
 export const MemoryStickIcon = /* @__PURE__ */ draw(
