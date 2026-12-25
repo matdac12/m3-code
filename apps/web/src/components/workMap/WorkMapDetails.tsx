@@ -1,18 +1,15 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import {
-  resolveThreadListStatus,
-  waitsOnlyOnUserAction,
-} from "@t3tools/client-runtime/state/thread-status";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { commandProgramName } from "@t3tools/client-runtime/work-log/command-label";
 import { resolveT3McpToolPresentation } from "@t3tools/shared/t3McpToolPresentationCopy";
 import { collectToolFilePaths } from "@t3tools/shared/toolActivity";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { CheckIcon, ChevronDownIcon, FileDiffIcon } from "~/classicIcons";
+import { CheckIcon, FileDiffIcon } from "~/classicIcons";
 import { useDiffPanelStore } from "~/diffPanelStore";
 import type { useSideThreadTrigger } from "~/hooks/useSideThreadTrigger";
 import { cn } from "~/lib/utils";
@@ -23,7 +20,6 @@ import { textDirection } from "~/textDirection";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { DiffStatLabel } from "../chat/DiffStatLabel";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
-import { firstTextLine, useThreadAsk } from "../sidebar/useThreadAsk";
 import { Button } from "../ui/button";
 import {
   activityBars,
@@ -44,10 +40,11 @@ import {
 } from "./workMap";
 
 type Shell = EnvironmentThreadShell;
-type Trigger = ReturnType<ReturnType<typeof useSideThreadTrigger>>;
+export type WorkerTrigger = ReturnType<ReturnType<typeof useSideThreadTrigger>>;
 
 export const SECTION_COLOR: Record<WorkSection, string> = {
   blocked: "bg-warning",
+  reviewing: "bg-info/60",
   stopped: "bg-destructive",
   working: "bg-info",
   uncommitted: "bg-warning/60",
@@ -57,7 +54,7 @@ export const SECTION_COLOR: Record<WorkSection, string> = {
   idle: "bg-foreground/20",
 };
 
-export const ACTIVITY_TONE_CLASS: Record<ActivityTone, string> = {
+const ACTIVITY_TONE_CLASS: Record<ActivityTone, string> = {
   edit: "bg-diff-addition",
   command: "bg-info",
   read: "bg-foreground/35",
@@ -65,14 +62,14 @@ export const ACTIVITY_TONE_CLASS: Record<ActivityTone, string> = {
 
 const BAR_HEIGHT = ["h-px", "h-1.5", "h-3", "h-5"] as const;
 
-const NO_FACTS: WorkFacts = { updates: [], step: null, changedFiles: false };
+const NO_FACTS: WorkFacts = { updates: [], step: null, changedFiles: false, lastEditAt: null };
 
 /** Longer than most commands and thoughts take, so worth a look. */
-const QUIET_MINUTES = 10;
+export const QUIET_MINUTES = 10;
 
 const refOf = (thread: Shell) => scopeThreadRef(thread.environmentId, thread.id);
 
-function useWorker(thread: Shell, enabled = true) {
+export function useWorker(thread: Shell, enabled = true) {
   const projection: ThreadStructure | null =
     useQuietThreadProjection(enabled ? refOf(thread) : null)?.projection ?? null;
   const activeRunId = thread.runtime?.activeRunId ?? null;
@@ -82,113 +79,34 @@ function useWorker(thread: Shell, enabled = true) {
   };
 }
 
-export function WorkMapCard(props: {
+/** What a row unfolds: its updates, milestones, last hour, reviews and changes. */
+export function WorkMapDetails(props: {
+  readonly id: string;
   readonly card: WorkCard;
-  readonly section: WorkSection;
+  readonly worker: ReturnType<typeof useWorker>;
   readonly git: WorkGit | undefined;
-  /** The branch in the project's main checkout, which goes without saying. */
   readonly mainBranch: string | null;
   readonly nowMs: number;
-  readonly triggerFor: (thread: Shell) => Trigger;
+  readonly triggerFor: (thread: Shell) => WorkerTrigger;
 }) {
   const { card, nowMs } = props;
-  const { thread, source, state } = card;
-  const { projection, facts } = useWorker(thread);
-  const [expanded, setExpanded] = useState(false);
-  const [latest, ...earlier] = facts.updates;
+  const { projection, facts } = props.worker;
+  const { thread } = card;
   const ownState = threadWorkState(thread);
   const working = ownState === "working";
   const git = gitFacts(props.git);
   const todo = working ? findLatestTaskList(projection)?.steps : undefined;
   const bars = working && projection !== null ? activityBars(projection.turnItems, nowMs) : [];
   return (
-    <article className="relative flex min-w-0 flex-col gap-2.5 rounded-lg border border-border/60 bg-card/40 p-3 transition-colors hover:border-border">
-      <header className="flex min-w-0 items-start gap-2">
-        <span
-          aria-hidden
-          className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", SECTION_COLOR[props.section])}
-        />
-        <div className="min-w-0 flex-1">
-          <h4
-            className="min-w-0 text-sm font-medium wrap-anywhere"
-            dir={textDirection(thread.title)}
-          >
-            {/* The title's button covers the card; the controls below sit above it. */}
-            <button
-              type="button"
-              {...props.triggerFor(thread)}
-              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+    <div id={props.id} className="relative z-1 flex min-w-0 flex-col gap-2.5 py-1.5 ps-3.5">
+      {facts.updates.length === 0 ? null : (
+        <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {facts.updates.map((update, index) => (
+            <li
+              key={update.id}
+              className={cn("flex gap-2 text-xs", index > 0 && "text-muted-foreground")}
             >
-              {thread.title}
-            </button>
-          </h4>
-          {card.via === null ? null : (
-            <p className="truncate text-2xs text-muted-foreground">
-              <T>
-                started by <Var>{card.via.title}</Var>
-              </T>
-            </p>
-          )}
-        </div>
-        <span className="shrink-0 pt-0.5 text-2xs text-muted-foreground tabular-nums">
-          <RelativeTimeLabel timestamp={stateSince(source, state)} />
-        </span>
-      </header>
-      {state === "blocked" || state === "stopped" ? (
-        <AskLine
-          source={source}
-          state={state}
-          helperTrigger={source === thread ? null : props.triggerFor(source)}
-        />
-      ) : null}
-      {latest === undefined ? null : (
-        <p className="line-clamp-3 text-sm wrap-anywhere" dir={textDirection(latest.text)}>
-          {latest.text}
-        </p>
-      )}
-      {working ? <NowLine thread={thread} facts={facts} nowMs={nowMs} /> : null}
-      {todo?.some((step) => step.status !== "completed") ? <TodoLine steps={todo} /> : null}
-      <StepTrack
-        steps={workSteps({ state: ownState, changedFiles: facts.changedFiles, git: props.git })}
-      />
-      {bars.some((bar) => bar.level > 0) ? <ActivityStrip bars={bars} /> : null}
-      {card.helpers.length === 0 ? null : (
-        <ul className="relative z-1 -mx-2 my-0 flex list-none flex-col p-0">
-          {card.helpers.map((helper) => (
-            <li key={helper.id}>
-              <HelperRow thread={helper} trigger={props.triggerFor(helper)} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {git !== null || earlier.length > 0 ? (
-        <footer className="flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
-          {git === null ? null : (
-            <GitLine git={git} working={working} mainBranch={props.mainBranch} />
-          )}
-          <span className="relative z-1 -my-1 ms-auto flex items-center">
-            {earlier.length > 0 ? (
-              <Button
-                size="micro"
-                variant="ghost-muted"
-                aria-expanded={expanded}
-                onClick={() => setExpanded(!expanded)}
-              >
-                <T>Updates</T>
-                <ChevronDownIcon className={cn("transition-transform", expanded && "rotate-180")} />
-              </Button>
-            ) : null}
-            {git !== null && (git.files.length > 0 || git.commits > 0) ? (
-              <ChangesButton thread={thread} target={git.target} />
-            ) : null}
-          </span>
-        </footer>
-      ) : null}
-      {expanded && earlier.length > 0 ? (
-        <ol className="m-0 flex list-none flex-col gap-1.5 border-t border-border/40 p-0 pt-2">
-          {earlier.map((update) => (
-            <li key={update.id} className="flex gap-2 text-xs text-muted-foreground">
-              <span className="w-8 shrink-0 text-2xs leading-4 tabular-nums">
+              <span className="w-8 shrink-0 text-2xs leading-4 text-muted-foreground tabular-nums">
                 <RelativeTimeLabel timestamp={update.at} />
               </span>
               <span className="min-w-0 wrap-anywhere" dir={textDirection(update.text)}>
@@ -197,12 +115,45 @@ export function WorkMapCard(props: {
             </li>
           ))}
         </ol>
+      )}
+      {working ? <NowLine thread={thread} facts={facts} nowMs={nowMs} /> : null}
+      {todo?.some((step) => step.status !== "completed") ? <TodoLine steps={todo} /> : null}
+      <StepTrack
+        steps={workSteps({ state: ownState, changedFiles: facts.changedFiles, git: props.git })}
+      />
+      {bars.some((bar) => bar.level > 0) ? (
+        <div className="flex flex-col gap-1">
+          <ActivityStrip bars={bars} />
+          <ActivityLegend />
+        </div>
       ) : null}
-    </article>
+      {card.helpers.length === 0 ? null : (
+        <ul className="-mx-2 my-0 flex list-none flex-col p-0">
+          {card.helpers.map((helper) => (
+            <li key={helper.id}>
+              <HelperRow thread={helper} trigger={props.triggerFor(helper)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <footer className="flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
+        {git === null ? null : (
+          <GitLine git={git} working={working} mainBranch={props.mainBranch} />
+        )}
+        <span className="-my-1 ms-auto flex items-center">
+          {git !== null && (git.files.length > 0 || git.commits > 0) ? (
+            <ChangesButton thread={thread} target={git.target} />
+          ) : null}
+          <Button size="micro" variant="ghost-muted" {...props.triggerFor(thread)}>
+            <T>Open thread</T>
+          </Button>
+        </span>
+      </footer>
+    </div>
   );
 }
 
-function stateSince(thread: Shell, state: WorkState): string | null {
+export function stateSince(thread: Shell, state: WorkState): string | null {
   const run = thread.latestRun;
   const request = thread.source.pendingRuntimeRequest;
   switch (state) {
@@ -219,58 +170,8 @@ function stateSince(thread: Shell, state: WorkState): string | null {
   }
 }
 
-/** What it asks or why it stopped, in its own words. */
-function AskLine(props: {
-  readonly source: Shell;
-  readonly state: "blocked" | "stopped";
-  /** Set when a helper asks: the line then opens the helper, not the card's worker. */
-  readonly helperTrigger: Trigger | null;
-}) {
-  const { source, state, helperTrigger } = props;
-  const ask = useThreadAsk({
-    threadRef: refOf(source),
-    enabled: state === "blocked",
-    ownAsk: source.hasPendingApprovals || source.hasPendingUserInput,
-    childAsk: source.pendingSubagentRequest != null,
-  });
-  const asker = ask?.childTitle ?? (helperTrigger === null ? null : source.title);
-  const className = cn(
-    "rounded-md px-2.5 py-1.5 text-left text-sm wrap-anywhere",
-    state === "stopped"
-      ? "bg-error-surface text-error-foreground"
-      : "bg-warning-surface text-warning-foreground",
-  );
-  const body = (
-    <>
-      {asker === null ? null : <span className="block text-2xs opacity-80">{asker}</span>}
-      {state === "stopped"
-        ? (firstTextLine(source.runtime?.lastError) ?? <T>It stopped before it finished.</T>)
-        : (ask?.text ??
-          (waitsOnlyOnUserAction(source) ? (
-            <T>It waits for something only you can do, such as signing in.</T>
-          ) : (
-            <T>It is waiting for your answer.</T>
-          )))}
-    </>
-  );
-  return helperTrigger === null ? (
-    <p className={className}>{body}</p>
-  ) : (
-    <button
-      type="button"
-      {...helperTrigger}
-      className={cn(
-        className,
-        "relative z-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-      )}
-    >
-      {body}
-    </button>
-  );
-}
-
 /** What a busy thread is doing this minute, or the last thing it did while it thinks. */
-function NowLine(props: {
+export function NowLine(props: {
   readonly thread: Shell;
   readonly facts: WorkFacts;
   readonly nowMs: number;
@@ -301,7 +202,7 @@ function NowLine(props: {
 }
 
 /** Why a busy thread has no step of its own to show. */
-function useHeldLabel(thread: Shell): string | null {
+export function useHeldLabel(thread: Shell): string | null {
   const gt = useGT();
   switch (resolveThreadListStatus(thread)) {
     case "offline":
@@ -318,7 +219,7 @@ function useHeldLabel(thread: Shell): string | null {
   }
 }
 
-function useItemLabel(item: NonNullable<WorkFacts["step"]>["item"] | null): string | null {
+export function useItemLabel(item: NonNullable<WorkFacts["step"]>["item"] | null): string | null {
   const gt = useGT();
   const messages = useMessages();
   switch (item?.type) {
@@ -441,6 +342,32 @@ function ActivityStrip({ bars }: { readonly bars: readonly ActivityBar[] }) {
   );
 }
 
+function ActivityLegend() {
+  const entries = [
+    ["edit", <T key="edit">Editing</T>],
+    [
+      "command",
+      <T key="command" context="legend: an agent running shell commands">
+        Commands
+      </T>,
+    ],
+    ["read", <T key="read">Reading, other</T>],
+  ] as const;
+  return (
+    <div className="flex items-center gap-2 text-3xs text-muted-foreground">
+      <span>
+        <T>Last hour</T>
+      </span>
+      {entries.map(([tone, label]) => (
+        <span key={tone} className="flex items-center gap-1">
+          <span aria-hidden className={cn("size-1.5 rounded-xs", ACTIVITY_TONE_CLASS[tone])} />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function GitLine(props: {
   readonly git: WorkGitFacts;
   readonly working: boolean;
@@ -514,7 +441,13 @@ function ChangesButton({ thread, target }: { readonly thread: Shell; readonly ta
 }
 
 /** A thread at work in a card's worktree, such as a review, with what it is doing. */
-function HelperRow({ thread, trigger }: { readonly thread: Shell; readonly trigger: Trigger }) {
+function HelperRow({
+  thread,
+  trigger,
+}: {
+  readonly thread: Shell;
+  readonly trigger: WorkerTrigger;
+}) {
   const gt = useGT();
   const state = threadWorkState(thread);
   const working = state === "working";
@@ -546,39 +479,12 @@ function HelperRow({ thread, trigger }: { readonly thread: Shell; readonly trigg
   );
 }
 
-/** A worker with nothing to act on, on one line and without loading its history. */
-export function QuietWorkRow(props: {
-  readonly card: WorkCard;
-  readonly git: WorkGit | undefined;
-  readonly trigger: Trigger;
-}) {
-  const { thread, state } = props.card;
-  const message = thread.source.latestVisibleMessage;
-  return (
-    <WorkRow
-      icon={state === "finished" && typeof props.git !== "string" ? <CheckIcon /> : null}
-      title={thread.title}
-      detail={
-        props.git === "checking" ? (
-          <T>Checking its branch…</T>
-        ) : props.git === "unavailable" ? (
-          <T>Its branch can't be compared, so look before you close it</T>
-        ) : message?.role === "assistant" ? (
-          firstTextLine(message.text)
-        ) : null
-      }
-      time={<RelativeTimeLabel timestamp={stateSince(thread, state)} />}
-      trigger={props.trigger}
-    />
-  );
-}
-
 export function WorkRow(props: {
   readonly icon: ReactNode;
   readonly title: string;
   readonly detail?: ReactNode;
   readonly time: ReactNode;
-  readonly trigger: Trigger;
+  readonly trigger: WorkerTrigger;
   readonly quiet?: boolean;
 }) {
   return (

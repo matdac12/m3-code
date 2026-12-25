@@ -14,9 +14,10 @@ export const threadShellKey = (thread: Shell) =>
   scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 
 export type WorkState = "blocked" | "stopped" | "working" | "finished" | "idle";
-/** Where a card lists. Git splits the finished ones. */
+/** What a card counts as. Git splits the finished ones. */
 export type WorkSection =
   | Exclude<WorkState, "finished">
+  | "reviewing"
   | "uncommitted"
   | "unmerged"
   | "unknown"
@@ -25,13 +26,13 @@ export type WorkSection =
 export interface WorkCard {
   readonly key: string;
   readonly thread: Shell;
-  /** Later threads in the same worktree, such as a review of it. Their files are the card's. */
+  /** Its reviews, and later threads in the same worktree. Their files are the card's. */
   readonly helpers: readonly Shell[];
+  /** When a review of it last ended, also one that is settled by now. */
+  readonly reviewedAt: string | null;
   readonly state: WorkState;
   /** The thread the state comes from: the worker, or the helper that is busy or blocked. */
   readonly source: Shell;
-  /** The listed thread that launched it. */
-  readonly via: Shell | null;
   /** Keys of every thread above it, so a tracer does not clash with its own workers. */
   readonly ancestors: readonly string[];
 }
@@ -90,31 +91,69 @@ function ancestorKeys(
   return keys;
 }
 
+const REVIEW_NAME = /^(?:\S+ )?review\b[\s:·(-]*/i;
+const splitTitle = (title: string) => {
+  const [first = "", ...rest] = title.split(" · ");
+  return rest.length === 0
+    ? { issue: null, name: first.trim() }
+    : { issue: first.trim().toLowerCase(), name: rest.join(" · ").trim() };
+};
+
+export const isReview = (thread: Pick<Shell, "title">) =>
+  REVIEW_NAME.test(splitTitle(thread.title).name);
+
+/**
+ * The worker a review is about, by title: a tracer runs reviews in the main checkout, so nothing
+ * else ties them. "BAK-1 · Review" goes with "BAK-1 · Menu", and "Review: menu" with "Menu page".
+ */
+function reviewedWorker(review: Shell, workers: readonly Shell[]): Shell | undefined {
+  const { issue, name } = splitTitle(review.title);
+  const subject = name.replace(REVIEW_NAME, "").trim().toLowerCase();
+  return workers.findLast(
+    (worker) =>
+      Date.parse(worker.createdAt) <= Date.parse(review.createdAt) &&
+      (issue === null
+        ? subject.length > 3 && worker.title.toLowerCase().includes(subject)
+        : splitTitle(worker.title).issue === issue),
+  );
+}
+
 export function buildWorkCards(input: {
   readonly threads: readonly Shell[];
   readonly launchers: Readonly<Record<string, string | null>>;
   readonly now: string;
 }): { readonly cards: readonly WorkCard[]; readonly wrappedUp: readonly Shell[] } {
   const startOfDay = new Date(input.now).setHours(0, 0, 0, 0);
+  const byAge = input.threads.toSorted(
+    (left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt),
+  );
+  const workers = byAge.filter((thread) => !isReview(thread));
+  const subjectOf = new Map(
+    byAge.flatMap((thread) => {
+      const worker = isReview(thread) ? reviewedWorker(thread, workers) : undefined;
+      return worker === undefined ? [] : [[thread, worker] as const];
+    }),
+  );
+  const isOpen = (thread: Shell) =>
+    thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now: input.now });
   const wrappedUp = input.threads
     .filter(
       (thread) =>
-        thread.settledOverride === "settled" && Date.parse(thread.settledAt ?? "") >= startOfDay,
+        thread.settledOverride === "settled" &&
+        !subjectOf.has(thread) &&
+        Date.parse(thread.settledAt ?? "") >= startOfDay,
     )
     .toSorted((left, right) => Date.parse(right.settledAt!) - Date.parse(left.settledAt!));
-  const open = input.threads
-    .filter(
-      (thread) =>
-        thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now: input.now }),
-    )
-    .toSorted((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
-  const byKey = new Map(input.threads.map((thread) => [threadShellKey(thread), thread]));
+  const groupKey = (thread: Shell): string => {
+    const subject = subjectOf.get(thread);
+    if (subject !== undefined && isOpen(subject)) return groupKey(subject);
+    return thread.worktreePath === null
+      ? threadShellKey(thread)
+      : `${thread.environmentId}:${thread.worktreePath}`;
+  };
   const groups = new Map<string, Shell[]>();
-  for (const thread of open) {
-    const key =
-      thread.worktreePath === null
-        ? threadShellKey(thread)
-        : `${thread.environmentId}:${thread.worktreePath}`;
+  for (const thread of byAge.filter(isOpen)) {
+    const key = groupKey(thread);
     groups.set(key, [...(groups.get(key) ?? []), thread]);
   }
   const cards = [...groups.values()].map((threads): WorkCard => {
@@ -123,18 +162,50 @@ export function buildWorkCards(input: {
     const source = threads.reduce((top, next) =>
       STATE_URGENCY[threadWorkState(next)] < STATE_URGENCY[threadWorkState(top)] ? next : top,
     );
-    const ancestors = ancestorKeys(key, input.launchers);
+    const reviewEnds = byAge.flatMap((review) =>
+      review !== thread &&
+      isReview(review) &&
+      (threads.includes(review) || subjectOf.get(review) === thread) &&
+      review.latestRun?.status === "completed" &&
+      review.latestRun.completedAt
+        ? [review.latestRun.completedAt]
+        : [],
+    );
     return {
       key,
       thread,
       helpers: threads.slice(1),
+      reviewedAt:
+        reviewEnds.toSorted((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null,
       state: threadWorkState(source),
       source,
-      via: byKey.get(ancestors[0] ?? "") ?? null,
-      ancestors,
+      ancestors: ancestorKeys(key, input.launchers),
     };
   });
   return { cards, wrappedUp };
+}
+
+export interface WorkBranch {
+  readonly head: WorkCard;
+  /** What the head started, and what those started in turn. */
+  readonly workers: readonly WorkCard[];
+}
+
+/** The cards as the sidebar nests them, but always the oldest first, so a row keeps its place. */
+export function arrangeWorkCards(cards: readonly WorkCard[]): readonly WorkBranch[] {
+  const cardByKey = new Map(
+    cards.flatMap((card) =>
+      [card.thread, ...card.helpers].map((thread) => [threadShellKey(thread), card] as const),
+    ),
+  );
+  const topOf = (card: WorkCard) =>
+    card.ancestors.map((key) => cardByKey.get(key)).findLast((above) => above && above !== card) ??
+    card;
+  const heads = cards.filter((card) => topOf(card) === card);
+  return heads.map((head) => ({
+    head,
+    workers: cards.filter((card) => card !== head && topOf(card) === head),
+  }));
 }
 
 export interface WorkGitFacts {
@@ -160,11 +231,62 @@ export const gitFacts = (git: WorkGit | undefined): WorkGitFacts | null =>
 
 /** Undefined git means the thread has no worktree of its own. */
 export function workSection(card: WorkCard, git: WorkGit | undefined): WorkSection {
+  if (card.state === "working" && isReview(card.source)) return "reviewing";
   if (card.state !== "finished") return card.state;
   if (git === undefined) return "done";
   const facts = gitFacts(git);
   if (facts === null) return "unknown";
   return facts.dirty ? "uncommitted" : facts.commits > 0 ? "unmerged" : "done";
+}
+
+/** A tracer rests between its workers' reports. That is not the end of its work. */
+export function branchSection(
+  { head, workers }: WorkBranch,
+  sectionOf: (card: WorkCard) => WorkSection,
+): WorkSection {
+  const section = sectionOf(head);
+  const busy = workers.some((worker) => worker.state === "working" || worker.state === "blocked");
+  return head.state === "finished" && busy ? "working" : section;
+}
+
+export type WorkStatus = WorkSection | "fixing" | "finishing" | "reviewed";
+
+/** An agent that edits nothing for this long, with all of it committed, is running its last checks. */
+const FINISHING_MS = 5 * 60_000;
+
+/** The word a row shows: its section, told apart by what a review and the last edit say. */
+export function workStatus(input: {
+  readonly card: WorkCard;
+  readonly section: WorkSection;
+  readonly git: WorkGit | undefined;
+  readonly lastEditAt: string | null;
+  readonly nowMs: number;
+}): WorkStatus {
+  const { card, section, lastEditAt } = input;
+  const git = gitFacts(input.git);
+  const run = card.thread.latestRun;
+  const reviewedMs = card.reviewedAt === null ? null : Date.parse(card.reviewedAt);
+  if (section === "unmerged") {
+    const reviewed = reviewedMs !== null && reviewedMs >= Date.parse(run?.completedAt ?? "");
+    return reviewed ? "reviewed" : section;
+  }
+  if (section !== "working" || card.source !== card.thread) return section;
+  const startedAt = run?.startedAt ?? run?.requestedAt;
+  if (reviewedMs !== null && startedAt && Date.parse(startedAt) >= reviewedMs) return "fixing";
+  const committed = git !== null && git.commits > 0 && !git.dirty;
+  return committed && lastEditAt !== null && input.nowMs - Date.parse(lastEditAt) >= FINISHING_MS
+    ? "finishing"
+    : section;
+}
+
+/** Nine in ten workers and reviews end sooner than this. */
+const LONG_WORK_MINUTES = 90;
+const LONG_REVIEW_MINUTES = 20;
+
+export function takesLong(section: WorkSection, since: string | null, nowMs: number): boolean {
+  if (since === null || (section !== "working" && section !== "reviewing")) return false;
+  const limit = section === "reviewing" ? LONG_REVIEW_MINUTES : LONG_WORK_MINUTES;
+  return nowMs - Date.parse(since) >= limit * 60_000;
 }
 
 /**
@@ -320,6 +442,7 @@ export interface WorkFacts {
   } | null;
   /** A turn of it changed files, whatever became of them. */
   readonly changedFiles: boolean;
+  readonly lastEditAt: string | null;
 }
 
 const MAX_UPDATES = 5;
@@ -341,7 +464,14 @@ export function deriveWorkFacts(
     updates,
     step: activeRunId === null ? null : liveStep(projection.turnItems, activeRunId),
     changedFiles: projection.checkpoints.some((checkpoint) => checkpoint.files.length > 0),
+    lastEditAt: lastEditAt(projection.turnItems),
   };
+}
+
+function lastEditAt(items: readonly TurnItem[]): string | null {
+  const edit = items.findLast((item) => item.startedAt !== null && itemTone(item) === "edit");
+  const at = edit?.completedAt ?? edit?.startedAt;
+  return at ? DateTime.formatIso(at) : null;
 }
 
 function liveStep(items: readonly TurnItem[], activeRunId: string): WorkFacts["step"] {

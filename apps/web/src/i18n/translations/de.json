@@ -23778,24 +23778,13 @@
   "35b1105fc77744c5": "Vorzeitig gestoppt",
   "153dca26049e2574": "Fertig",
   "fd0a7c2b18ce228b": "Nicht gestartet",
-  "4149c34b60eb401f": ["gestartet von ", { "i": 1, "v": "v" }],
-  "6aae8ca25ebd3c77": "Updates",
-  "3c9a41b25dc73aa7": "Hier ist etwas nötig, das nur du tun kannst, etwa eine Anmeldung.",
-  "faf4af5def94241d": "Wartet auf deine Antwort.",
   "16d4c8a9c3a66529": "Zuletzt",
   "d3658a880316e42d": "Jetzt",
   "6a21dedba1f9c883": ["Schritt ", { "i": 1, "v": "v" }, " von ", { "i": 2, "v": "v" }],
   "49bc97c8c2f2e6d1": "fehlt",
   "c0857dbdfeb976fd": ["nach ", { "i": 1, "v": "v" }],
   "e1afa3f19c17d45f": "Änderungen",
-  "13240d5a4bd2a82a": "Branch wird geprüft…",
   "6a0046a8ec94d83d": "Der Branch lässt sich nicht vergleichen, also sieh vor dem Schließen nach",
-  "1bf8f3457f22e84f": "In Arbeit",
-  "64788ad11180d4cf": "Fertig, aber nicht committet",
-  "e1335bf6eb360613": "Fertig, noch nicht gemergt",
-  "615ea0918f1116b4": "Fertig, Branch nicht geprüft",
-  "afc86129980205bf": "Fertig, nichts mehr zu mergen",
-  "36eda4907d1b7e74": "Heute abgeschlossen",
   "eb61a3b5f74c6a29": [
     [
       "count",
@@ -23865,5 +23854,16 @@
     "Nicht verbunden mit ",
     { "i": 1, "v": "v" },
     ". Auch dort könnte etwas warten."
-  ]
+  ],
+  "7e9597ce9230a6f0": [["count"], " im Review"],
+  "2e21d5fdc733fbcc": [["done"], " von ", ["total"]],
+  "6d10d66a3ad4a3f0": "Dauert länger als üblich",
+  "e1498d3c3615cf8d": "Behebt Mängel",
+  "0f0261f827252403": "Letzte Checks",
+  "99ad5eb7ea0b81a5": "Im Review",
+  "fdf3ccf1f1d23a15": "Nicht committet",
+  "6f26174b19304d26": "Zu mergen",
+  "a0228f34bd4921e6": "Geprüft",
+  "3248baad0f6dfcd8": "Fertig",
+  "5fa8bf35f3d30eb3": "Heute abgeschlossen"
 }

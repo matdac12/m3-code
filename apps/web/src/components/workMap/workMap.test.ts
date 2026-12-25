@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   activityBars,
+  arrangeWorkCards,
   buildWorkCards,
   findFileClashes,
   listTracerThreads,
@@ -14,6 +15,7 @@ import {
   threadWorkState,
   type WorkGitFacts,
   workSection,
+  workStatus,
   workSteps,
 } from "./workMap";
 
@@ -93,6 +95,46 @@ describe("buildWorkCards", () => {
     });
   });
 
+  it("folds a review in the main checkout into the worker its title names", () => {
+    const main = { worktreePath: null };
+    const { cards } = buildWorkCards({
+      threads: [
+        shell("menu", { title: "BAK-1 · Menu page" }),
+        shell("hours", { title: "BAK-2 · Opening hours" }),
+        shell("form", { title: "BAK-3 · Review form" }),
+        shell("r1", { ...main, title: "BAK-1 · Second review (fixes)", createdAt: minutesAgo(9) }),
+        shell("r2", { ...main, title: "Review: opening hours", createdAt: minutesAgo(8) }),
+        shell("r3", { ...main, title: "BAK-9 · Review", createdAt: minutesAgo(7) }),
+      ],
+      launchers: {},
+      now: NOW,
+    });
+    expect(cards.map((card) => [card.thread.id, ...keys(card.helpers)])).toEqual([
+      ["menu", "r1"],
+      ["hours", "r2"],
+      ["form"],
+      ["r3"],
+    ]);
+  });
+
+  it("nests workers under the tracer that started them and keeps the oldest first", () => {
+    const threads = ["epic", "own", "ticket", "deeper"].map((id, index) =>
+      shell(id, { createdAt: minutesAgo(60 - index), ...(id === "own" ? working : {}) }),
+    );
+    const [epic, , ticket, deeper] = threads.map(threadShellKey);
+    const { cards } = buildWorkCards({
+      threads: threads.toReversed(),
+      launchers: { [epic!]: "lead", [ticket!]: epic!, [deeper!]: ticket! },
+      now: NOW,
+    });
+    expect(
+      arrangeWorkCards(cards).map(({ head, workers }) => [
+        head.thread.id,
+        ...workers.map((worker) => worker.thread.id),
+      ]),
+    ).toEqual([["epic", "ticket", "deeper"], ["own"]]);
+  });
+
   it("keeps threads in the main checkout apart and lists only today's settled ones", () => {
     const { cards, wrappedUp } = buildWorkCards({
       threads: [
@@ -155,6 +197,53 @@ describe("workSection", () => {
     expect(workSection(card, "checking")).toBe("unknown");
     expect(workSection(card, "unavailable")).toBe("unknown");
     expect(workSection(card, undefined)).toBe("done");
+  });
+});
+
+describe("workStatus", () => {
+  const statusOf = (
+    worker: object,
+    review: object | null,
+    options: { git?: WorkGitFacts; lastEditAt?: string } = {},
+  ) => {
+    const facts = options.git ?? git(["a.ts"]);
+    const card = buildWorkCards({
+      threads: [
+        shell("w", { title: "BAK-1 · Menu", ...worker }),
+        ...(review === null
+          ? []
+          : [shell("r", { title: "BAK-1 · Review", createdAt: minutesAgo(30), ...review })]),
+      ],
+      launchers: {},
+      now: NOW,
+    }).cards[0]!;
+    return workStatus({
+      card,
+      section: workSection(card, facts),
+      git: facts,
+      lastEditAt: options.lastEditAt ?? null,
+      nowMs: Date.parse(NOW),
+    });
+  };
+  const ran = (from: number, to: number) => ({
+    latestRun: { status: "completed", startedAt: minutesAgo(from), completedAt: minutesAgo(to) },
+  });
+  const settled = { settledOverride: "settled", settledAt: minutesAgo(9) };
+
+  it("follows a worker through its review and the fixes, also once the review is settled", () => {
+    const busy = { ...working, latestRun: { status: "running", startedAt: minutesAgo(5) } };
+    expect(statusOf(ran(50, 31), null)).toBe("unmerged");
+    expect(statusOf(ran(50, 31), working)).toBe("reviewing");
+    expect(statusOf(ran(50, 31), { ...ran(30, 10), ...settled })).toBe("reviewed");
+    expect(statusOf(busy, { ...ran(30, 10), ...settled })).toBe("fixing");
+    expect(statusOf(ran(5, 1), { ...ran(30, 10), ...settled })).toBe("unmerged");
+  });
+
+  it("calls a worker finishing only with all of it committed and no recent edit", () => {
+    expect(statusOf(working, null, { lastEditAt: minutesAgo(6) })).toBe("finishing");
+    expect(statusOf(working, null, { lastEditAt: minutesAgo(2) })).toBe("working");
+    const dirty = git(["a.ts"], { dirty: true });
+    expect(statusOf(working, null, { lastEditAt: minutesAgo(6), git: dirty })).toBe("working");
   });
 });
 

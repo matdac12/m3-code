@@ -23716,24 +23716,13 @@
   "35b1105fc77744c5": "Parou antes do fim",
   "153dca26049e2574": "Concluído",
   "fd0a7c2b18ce228b": "Não iniciado",
-  "4149c34b60eb401f": ["iniciado por ", { "i": 1, "v": "v" }],
-  "6aae8ca25ebd3c77": "Atualizações",
-  "3c9a41b25dc73aa7": "Aguarda algo que só você pode fazer, como entrar na conta.",
-  "faf4af5def94241d": "Aguarda sua resposta.",
   "16d4c8a9c3a66529": "Último",
   "d3658a880316e42d": "Agora",
   "6a21dedba1f9c883": ["Etapa ", { "i": 1, "v": "v" }, " de ", { "i": 2, "v": "v" }],
   "49bc97c8c2f2e6d1": "faltando",
   "c0857dbdfeb976fd": ["em ", { "i": 1, "v": "v" }],
   "e1afa3f19c17d45f": "Alterações",
-  "13240d5a4bd2a82a": "Verificando o branch…",
   "6a0046a8ec94d83d": "Não dá para comparar o branch; confira antes de fechar",
-  "1bf8f3457f22e84f": "Trabalhando",
-  "64788ad11180d4cf": "Concluído, mas sem commit",
-  "e1335bf6eb360613": "Concluído, ainda sem merge",
-  "615ea0918f1116b4": "Concluído, branch não verificado",
-  "afc86129980205bf": "Concluído, nada para fazer merge",
-  "36eda4907d1b7e74": "Encerrados hoje",
   "eb61a3b5f74c6a29": [
     [
       "count",
@@ -23803,5 +23792,16 @@
     "Sem conexão com ",
     { "i": 1, "v": "v" },
     ". Pode haver algo aguardando lá também."
-  ]
+  ],
+  "7e9597ce9230a6f0": [["count"], " em revisão"],
+  "2e21d5fdc733fbcc": [["done"], " de ", ["total"]],
+  "6d10d66a3ad4a3f0": "Está demorando mais que o normal",
+  "e1498d3c3615cf8d": "Corrigindo",
+  "0f0261f827252403": "Finalizando",
+  "99ad5eb7ea0b81a5": "Em revisão",
+  "fdf3ccf1f1d23a15": "Sem commit",
+  "6f26174b19304d26": "Para mesclar",
+  "a0228f34bd4921e6": "Revisado",
+  "3248baad0f6dfcd8": "Pronto",
+  "5fa8bf35f3d30eb3": "Encerrados hoje"
 }

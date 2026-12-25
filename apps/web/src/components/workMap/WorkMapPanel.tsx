@@ -26,14 +26,11 @@ import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { useThreadLaunchers } from "../sidebar/useThreadLaunchers";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
+import { SECTION_COLOR, WorkRow } from "./WorkMapDetails";
+import { WorkMapRow } from "./WorkMapRow";
 import {
-  ACTIVITY_TONE_CLASS,
-  QuietWorkRow,
-  SECTION_COLOR,
-  WorkMapCard,
-  WorkRow,
-} from "./WorkMapCard";
-import {
+  arrangeWorkCards,
+  branchSection,
   buildWorkCards,
   findFileClashes,
   listTracerThreads,
@@ -53,15 +50,13 @@ const SECTIONS: readonly WorkSection[] = [
   "blocked",
   "stopped",
   "working",
+  "reviewing",
   "uncommitted",
   "unmerged",
   "unknown",
   "done",
   "idle",
 ];
-
-/** Sections with nothing to act on list one line per worker. */
-const ROW_SECTIONS: ReadonlySet<WorkSection> = new Set(["unknown", "done", "idle"]);
 
 /** Where each of a tracer's workers stands, beside the tracer's chat. */
 export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
@@ -128,78 +123,45 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
     );
   }
 
-  const cardsBySection = new Map(
-    SECTIONS.map((section) => [
-      section,
-      cards.filter((card) => workSection(card, gitByKey[card.key]) === section),
-    ]),
+  const branches = arrangeWorkCards(cards);
+  const ownSection = (card: WorkCard) => workSection(card, gitByKey[card.key]);
+  const headSections = new Map(
+    branches.map((branch) => [branch.head, branchSection(branch, ownSection)]),
   );
-  const shown = SECTIONS.filter((section) => cardsBySection.get(section)!.length > 0);
+  const sectionOf = (card: WorkCard) => headSections.get(card) ?? ownSection(card);
+  const shown = countSections(cards.map(sectionOf));
   const clashes = findFileClashes(cards, (card) => gitByKey[card.key]);
-  const isUrgent = (section: WorkSection) => section === "blocked" || section === "stopped";
-  const renderSection = (section: WorkSection) => {
-    const items = cardsBySection.get(section)!;
-    return (
-      <MapSection
-        key={section}
-        section={section}
-        accessory={section === "working" ? <ActivityLegend /> : null}
-      >
-        {ROW_SECTIONS.has(section) ? (
-          <FoldedRows
-            items={items.toReversed()}
-            render={(card) => (
-              <QuietWorkRow
-                key={card.key}
-                card={card}
-                git={gitByKey[card.key]}
-                trigger={triggerFor(card.thread)}
-              />
-            )}
-          />
-        ) : (
-          <div className="grid grid-cols-1 items-start gap-2 @3xl:grid-cols-2">
-            {items.map((card) => (
-              <WorkMapCard
-                key={card.key}
-                card={card}
-                section={section}
-                git={gitByKey[card.key]}
-                mainBranch={rootStatus?.refName ?? null}
-                nowMs={Date.parse(now)}
-                triggerFor={triggerFor}
-              />
-            ))}
-          </div>
-        )}
-      </MapSection>
-    );
-  };
+  const renderRow = (card: WorkCard, summary?: ReactNode) => (
+    <WorkMapRow
+      key={card.key}
+      card={card}
+      section={sectionOf(card)}
+      git={gitByKey[card.key]}
+      mainBranch={rootStatus?.refName ?? null}
+      nowMs={Date.parse(now)}
+      triggerFor={triggerFor}
+      summary={summary}
+    />
+  );
 
   return (
-    <div data-work-map className="@container flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <header className="flex flex-col gap-1.5 border-b border-border/40 px-3 pt-2 pb-3">
         {shown.length === 0 ? null : (
           <>
             <div aria-hidden className="mb-0.5 flex h-1.5 gap-0.5">
-              {shown.flatMap((section) =>
-                cardsBySection
-                  .get(section)!
-                  .map((card) => (
-                    <span
-                      key={card.key}
-                      className={cn("min-w-px flex-1 rounded-full", SECTION_COLOR[section])}
-                    />
-                  )),
+              {shown.flatMap(([section, count]) =>
+                Array.from({ length: count }, (_, index) => (
+                  <span
+                    key={`${section}:${index}`}
+                    className={cn("min-w-px flex-1 rounded-full", SECTION_COLOR[section])}
+                  />
+                )),
               )}
             </div>
-            <div className="-mx-1 flex flex-wrap gap-x-1">
-              {shown.map((section) => (
-                <SectionCount
-                  key={section}
-                  section={section}
-                  count={cardsBySection.get(section)!.length}
-                />
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
+              {shown.map(([section, count]) => (
+                <SectionCount key={section} section={section} count={count} />
               ))}
             </div>
           </>
@@ -209,12 +171,30 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
         ) : null}
       </header>
       <ScrollArea scrollFade className="min-h-0 flex-1">
-        <div className="flex flex-col gap-5 px-3 pt-3 pb-6">
-          {shown.filter(isUrgent).map(renderSection)}
+        <div className="flex flex-col gap-3 px-3 pt-2 pb-6">
           {clashes.length > 0 ? <ClashNotice clashes={clashes} /> : null}
-          {shown.filter((section) => !isUrgent(section)).map(renderSection)}
+          <ul className="-mx-2 my-0 flex list-none flex-col gap-0.5 p-0">
+            {branches.flatMap(({ head, workers }) =>
+              workers.length === 0
+                ? [renderRow(head)]
+                : [
+                    renderRow(
+                      head,
+                      <SectionCounts sections={countSections(workers.map(sectionOf))} />,
+                    ),
+                    <li key={`${head.key}:workers`} className="ms-3 border-s border-border ps-1">
+                      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                        {workers.map((worker) => renderRow(worker))}
+                      </ul>
+                    </li>,
+                  ],
+            )}
+          </ul>
           {wrappedUp.length > 0 ? (
-            <MapSection section="wrapped">
+            <section className="flex flex-col gap-2">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                <T>Wrapped up today</T>
+              </h3>
               <FoldedRows
                 items={wrappedUp}
                 render={(thread) => (
@@ -228,7 +208,7 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
                   />
                 )}
               />
-            </MapSection>
+            </section>
           ) : null}
         </div>
       </ScrollArea>
@@ -279,77 +259,49 @@ function useOpenWorker(panelRef: ScopedThreadRef) {
     );
 }
 
-function useSectionTitle(section: WorkSection | "wrapped"): string {
+const countSections = (sections: readonly WorkSection[]) =>
+  SECTIONS.flatMap((section) => {
+    const count = sections.filter((candidate) => candidate === section).length;
+    return count === 0 ? [] : [[section, count] as const];
+  });
+
+function useCountLabel(): (section: WorkSection, count: number) => string {
   const gt = useGT();
-  const titles: Record<WorkSection | "wrapped", string> = {
-    blocked: gt`Needs you`,
-    stopped: gt`Stopped early`,
-    working: gt({ context: "heading over agents at work" })`Working`,
-    uncommitted: gt`Finished, but not committed`,
-    unmerged: gt`Finished, not merged yet`,
-    unknown: gt`Finished, branch not checked`,
-    done: gt`Finished, nothing left to merge`,
-    idle: gt`Not started`,
-    wrapped: gt`Wrapped up today`,
+  return (section, count) => {
+    const labels: Record<WorkSection, string> = {
+      blocked: gt`${plural(
+        { count },
+        { one: part`${{ count }} needs you`, other: part`${{ count }} need you` },
+      )}`,
+      stopped: gt`${{ count }} stopped early`,
+      working: gt`${{ count }} working`,
+      reviewing: gt`${{ count }} in review`,
+      uncommitted: gt`${{ count }} not committed`,
+      unmerged: gt`${{ count }} to merge`,
+      unknown: gt`${{ count }} not checked`,
+      done: gt`${{ count }} done`,
+      idle: gt`${{ count }} not started`,
+    };
+    return labels[section];
   };
-  return titles[section];
 }
 
-function MapSection(props: {
-  readonly section: WorkSection | "wrapped";
-  readonly accessory?: ReactNode;
-  readonly children: ReactNode;
-}) {
+function SectionCount(props: { readonly section: WorkSection; readonly count: number }) {
+  const labelOf = useCountLabel();
   return (
-    <section data-section={props.section} className="flex scroll-mt-3 flex-col gap-2">
-      <div className="flex min-h-4 items-center justify-between gap-3">
-        <h3 className="text-xs font-medium text-muted-foreground">
-          {useSectionTitle(props.section)}
-        </h3>
-        {props.accessory}
-      </div>
-      {props.children}
-    </section>
+    <span className="flex items-center gap-1.5 text-xs tabular-nums">
+      <span
+        aria-hidden
+        className={cn("size-1.5 shrink-0 rounded-full", SECTION_COLOR[props.section])}
+      />
+      {labelOf(props.section, props.count)}
+    </span>
   );
 }
 
-/** A count in the header that jumps to its section. */
-function SectionCount({
-  section,
-  count,
-}: {
-  readonly section: WorkSection;
-  readonly count: number;
-}) {
-  const gt = useGT();
-  const labels: Record<WorkSection, string> = {
-    blocked: gt`${plural(
-      { count },
-      { one: part`${{ count }} needs you`, other: part`${{ count }} need you` },
-    )}`,
-    stopped: gt`${{ count }} stopped early`,
-    working: gt`${{ count }} working`,
-    uncommitted: gt`${{ count }} not committed`,
-    unmerged: gt`${{ count }} to merge`,
-    unknown: gt`${{ count }} not checked`,
-    done: gt`${{ count }} done`,
-    idle: gt`${{ count }} not started`,
-  };
-  return (
-    <button
-      type="button"
-      onClick={(event) =>
-        event.currentTarget
-          .closest("[data-work-map]")
-          ?.querySelector(`[data-section="${section}"]`)
-          ?.scrollIntoView({ block: "start" })
-      }
-      className="flex cursor-pointer items-center gap-1.5 rounded-sm px-1 py-0.5 text-xs tabular-nums hover:bg-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    >
-      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", SECTION_COLOR[section])} />
-      {labels[section]}
-    </button>
-  );
+function SectionCounts(props: { readonly sections: ReturnType<typeof countSections> }) {
+  const labelOf = useCountLabel();
+  return props.sections.map(([section, count]) => labelOf(section, count)).join(" · ");
 }
 
 function FoldedRows<Item>(props: {
@@ -370,32 +322,6 @@ function FoldedRows<Item>(props: {
           </Button>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function ActivityLegend() {
-  const entries = [
-    ["edit", <T key="edit">Editing</T>],
-    [
-      "command",
-      <T key="command" context="legend: an agent running shell commands">
-        Commands
-      </T>,
-    ],
-    ["read", <T key="read">Reading, other</T>],
-  ] as const;
-  return (
-    <div className="flex items-center gap-2 text-3xs text-muted-foreground">
-      <span>
-        <T>Last hour</T>
-      </span>
-      {entries.map(([tone, label]) => (
-        <span key={tone} className="flex items-center gap-1">
-          <span aria-hidden className={cn("size-1.5 rounded-xs", ACTIVITY_TONE_CLASS[tone])} />
-          {label}
-        </span>
-      ))}
     </div>
   );
 }
