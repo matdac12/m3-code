@@ -18,7 +18,14 @@ import { ApprovalText } from "./ApprovalText";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
 
-function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
+/** `embedded` leaves out the frame and heading, for a card that already names the thread. */
+export function ChildApproval({
+  entry,
+  embedded = false,
+}: {
+  entry: ChildThreadApproval;
+  embedded?: boolean;
+}) {
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const gt = useGT();
@@ -29,13 +36,15 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
   return (
     <section
       aria-label={gt`Approval from ${{ title: entry.title }}`}
-      className="rounded-lg border border-border bg-background p-3 text-xs"
+      className={embedded ? "text-xs" : "rounded-lg border border-border bg-background p-3 text-xs"}
     >
-      <p className="mb-2 font-medium">
-        <T>
-          Approval needed from <Var>{entry.title}</Var>
-        </T>
-      </p>
+      {embedded ? null : (
+        <p className="mb-2 font-medium">
+          <T>
+            Approval needed from <Var>{entry.title}</Var>
+          </T>
+        </p>
+      )}
       {approval.pushHooks ? (
         <>
           <p className="mb-1">{messages(PUSH_HOOKS_APPROVAL_QUESTION)}</p>

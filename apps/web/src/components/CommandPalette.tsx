@@ -66,6 +66,7 @@ import {
   AppWindowIcon,
   ArchiveIcon,
   ArrowLeftIcon,
+  InboxIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -2094,6 +2095,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:waiting",
+    searchTerms: ["waiting on you", "inbox", "needs you", "questions", "approvals", "tracer"],
+    title: gt`Open waiting on you`,
+    icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/waiting" });
+    },
+  });
 
   actionItems.push({
     kind: "action",

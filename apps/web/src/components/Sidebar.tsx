@@ -316,6 +316,7 @@ import {
   liftPinnedCaptains,
   type CaptainCount,
 } from "./sidebar/captainFolders";
+import { SidebarWaitingRow } from "./sidebar/SidebarWaitingRow";
 import { useThreadLaunchers } from "./sidebar/useThreadLaunchers";
 import {
   draftTerminalLabel,
@@ -4286,6 +4287,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               )}
             </div>
           ) : null}
+          {!isSearchingThreads && projects.length > 0 ? <SidebarWaitingRow /> : null}
           {!isSearchingThreads ? (
             <DndContext
               sensors={dndSensors}

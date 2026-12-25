@@ -3090,7 +3090,7 @@ code {
   --line: color-mix(in srgb, var(--foreground) 8%, transparent);
   /* The one primary action is ink: the text color on the canvas. */
   --action: var(--foreground);
-  --action-foreground: var(--background);
+  --action-foreground: var(--app-theme-canvas, var(--background));
   /* The composer's neutral ring, for focus everywhere. */
   --focus-ring: color-mix(in srgb, var(--foreground) 45%, transparent);
   --control-height: 1.75rem;
