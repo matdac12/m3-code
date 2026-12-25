@@ -23671,17 +23671,13 @@
   "3c5bd60cebed6cdb": ["Reply to ", ["title"]],
   "63753b6808c23328": ["Reply to ", ["title"], "…"],
   "37e48c17552b2bf5": ["Asked by ", { "i": 1, "v": "v" }],
-  "782e8b817a3f5a64": "Loading the question…",
   "93be8cf4a0fc0765": "Open the thread to see what it needs from you.",
   "e489aa8b36cbca1d": "It stopped before it finished.",
-  "cceaf00f28ba62c1": "Loading the reply…",
-  "56125a66c075a8ae": "Your draft for this thread has attachments. Open the thread to send it.",
   "fcc7fbed7e70721a": "Send",
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
   "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
-  "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23776,5 +23772,36 @@
   "4daf5c5d03e6ca77": "Edição",
   "6f043492a3bbd3da": "Comandos",
   "b00fb6d8d8986b17": "Leitura, outros",
-  "8c09ad82b93257f4": "Última hora"
+  "8c09ad82b93257f4": "Última hora",
+  "fe5e1e4f86186716": ["Carrega assim que ", { "i": 1, "v": "v" }, " estiver conectado."],
+  "f0b3c8749b4f7aa9": "Nesta máquina, você só pode ver as conversas.",
+  "c4836439dc280bd3": "O agente que perguntou não está mais ativo. Envie uma mensagem na conversa para continuar.",
+  "e43254899b86ce05": "Sua resposta tem arquivos anexados. Abra a conversa para enviá-la.",
+  "47f0bd273378d719": ["Aguarda você concluir isto: ", { "i": 1, "v": "v" }],
+  "4817eb205a96bea0": "Um convidado escreveu uma mensagem. Abra a conversa para enviá-la ou descartá-la.",
+  "5462f6601b4b1fff": "O plano está pronto. Abra a conversa para seguir com ele ou alterá-lo.",
+  "9459d687cdcb8d3b": ["Abrir conversa: ", ["title"]],
+  "255559c32e04d67c": "Não foi possível marcar como lido. Tente de novo.",
+  "58df9bf39adc8d3a": "Terminou sem resposta escrita. Abra a conversa para ver o que foi feito.",
+  "17d6aa122c335b70": "Seu rascunho para esta conversa tem mais que texto. Abra a conversa para enviá-lo.",
+  "4e915eda50c8dd01": "Surgiu uma pergunta para você. Responda a ela primeiro; sua resposta fica guardada aqui.",
+  "aa2bfc15028b6e79": "Comandos só funcionam na própria conversa. Abra-a para enviar este.",
+  "56e2f83300a9c568": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversa aguarda você"],
+        "other": [["count"], " conversas aguardam você"]
+      }
+    ]
+  ],
+  "54e52dae1a76524f": "Verificando suas máquinas…",
+  "ed0de7648f1f7698": "Nada aguarda nas máquinas acessíveis",
+  "5d535e73a72f02ae": "Aguardando sua resposta",
+  "16c6b58f024e1e9b": [
+    "Sem conexão com ",
+    { "i": 1, "v": "v" },
+    ". Pode haver algo aguardando lá também."
+  ]
 }

@@ -1,228 +1,222 @@
-import {
-  scopedThreadKey,
-  scopeProjectRef,
-  scopeThreadRef,
-} from "@t3tools/client-runtime/environment";
+import { useAtomValue } from "@effect/atom-react";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { resolveComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+import { threadCanSteer } from "@t3tools/client-runtime/state/thread-workflows";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, Var } from "gt-react";
-import { useRef, useState, type ReactNode } from "react";
+import { T, useGT } from "gt-react";
+import { useState } from "react";
 
+import { composerSubmissionIntentForKey } from "../../composer-logic";
 import {
   composerDraftHasUserContent,
   useComposerDraftStore,
   useComposerThreadDraft,
 } from "../../composerDraftStore";
-import { useMarkThreadVisited } from "../../hooks/useThreadActions";
+import { useClientSettings } from "../../hooks/useSettings";
+import { useSoftwareKeyboardOpen } from "../../hooks/useSoftwareKeyboardOpen";
 import { newMessageId } from "../../lib/utils";
-import {
-  useChildThreadInputs,
-  useProject,
-  useQuietThreadProjection,
-  useThreadShell,
-} from "../../state/entities";
+import { useProject, useQuietThreadProjection, useThreadShell } from "../../state/entities";
+import { useEnvironment } from "../../state/environments";
+import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import ChatMarkdown from "../ChatMarkdown";
-import { BackgroundThreadContext } from "../chat/backgroundThread";
-import type { ChatComposerHandle } from "../chat/ChatComposer";
-import { ChildApproval } from "../chat/ChildThreadApprovals";
-import { ComposerPendingUserInputPanel } from "../chat/ComposerPendingUserInputPanel";
-import {
-  usePendingThreadRequests,
-  usePendingUserInputDraft,
-} from "../chat/usePendingThreadRequests";
+import { composerDraftContentChanged } from "../chat/composerSend.logic";
+import { useFreshSessionArmed } from "../chat/freshSessionArms";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
-import { pendingAskText } from "../sidebar/useThreadAsk";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
+import {
+  BodyText,
+  ErrorText,
+  isLive,
+  LoadingText,
+  NoteText,
+  threadRefOf,
+  WaitingAsks,
+} from "./WaitingAsks";
 import type { WaitingThread } from "./waitingThreads";
 
 type Shell = EnvironmentThreadShell;
 
-const threadRefOf = (thread: Shell) => scopeThreadRef(thread.environmentId, thread.id);
-
 export function WaitingCard(props: {
   item: WaitingThread;
+  /** Names the machine, since two of them can hold the same project. */
+  showMachine: boolean;
+  /** The thread also asks something, which comes before a reply to it. */
+  blocked: boolean;
   onWriting: (isWriting: boolean) => void;
 }) {
   const { item } = props;
+  const gt = useGT();
   const thread = useThreadShell(item.ref);
   const project = useProject(
     thread === null ? null : scopeProjectRef(thread.environmentId, thread.projectId),
   );
+  const machine = useEnvironment(props.showMachine ? item.ref.environmentId : null)?.label;
   if (thread === null) return null;
+  const place = [project?.title, machine].filter(Boolean).join(" · ");
   return (
     <article
       data-testid="waiting-card"
-      className="flex min-w-0 flex-col gap-2 rounded-xl bg-foreground/4 p-3"
+      tabIndex={-1}
+      aria-label={place ? `${thread.title}, ${place}` : thread.title}
+      className="flex min-w-0 flex-col gap-2 rounded-xl bg-foreground/4 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       <header className="flex min-w-0 items-baseline gap-2 text-xs text-muted-foreground">
         <h3 className="min-w-0 truncate text-sm font-semibold text-foreground">{thread.title}</h3>
-        {project ? <span className="min-w-0 truncate">{project.title}</span> : null}
+        {place ? <span className="min-w-0 truncate">{place}</span> : null}
         <span className="shrink-0 tabular-nums">
           <RelativeTimeLabel timestamp={item.since} />
         </span>
         <Link
           to="/$environmentId/$threadId"
           params={buildThreadRouteParams(item.ref)}
+          aria-label={gt`Open thread: ${{ title: thread.title }}`}
           className="ml-auto shrink-0 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <T>Open thread</T>
         </Link>
       </header>
       {item.kind === "blocked" ? (
-        <BlockedBody thread={thread} />
+        <WaitingAsks thread={thread} />
       ) : item.kind === "failed" ? (
-        <FailedBody thread={thread} />
+        <FailedBody thread={thread} since={item.since} />
       ) : (
-        <ReplyBody thread={thread} cwd={project?.workspaceRoot} onWriting={props.onWriting} />
+        <ReplyBody
+          thread={thread}
+          item={item}
+          cwd={project?.workspaceRoot}
+          blocked={props.blocked}
+          onWriting={props.onWriting}
+        />
       )}
     </article>
   );
 }
 
-/** A subagent's ask is carried by its parent's row, and is answered in the subagent. */
-function BlockedBody({ thread }: { thread: Shell }) {
-  const ownAsk = thread.hasPendingApprovals || thread.hasPendingUserInput;
-  const children = useChildThreadInputs(ownAsk ? null : threadRefOf(thread));
-  const asking = ownAsk ? thread : (children[0] ?? thread);
-  const askingRef = threadRefOf(asking);
-  const projection = useQuietThreadProjection(askingRef)?.projection ?? null;
+/** Marks what the card shows as read, by its server's clock, so a newer result stays unread. */
+function useMarkRead(thread: Shell, since: string) {
+  const gt = useGT();
+  const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
+  const visit = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const markRead = async (): Promise<boolean> => {
+    setPending(true);
+    setError(null);
+    const result = await visit({
+      environmentId: thread.environmentId,
+      input: { threadId: thread.id, visitedAt: since },
+    });
+    setPending(false);
+    if (result._tag === "Success") return true;
+    if (!isAtomCommandInterrupted(result)) setError(gt`Could not mark it as read. Try again.`);
+    return false;
+  };
+  return { markRead, error, disabled: !canOperate || pending };
+}
+
+function FailedBody({ thread, since }: { thread: Shell; since: string }) {
+  const { markRead, error, disabled } = useMarkRead(thread, since);
   return (
     <>
-      {asking === thread ? null : (
-        <p className="truncate text-xs text-muted-foreground">
-          <T>
-            Asked by <Var>{asking.title}</Var>
-          </T>
+      <div className="flex items-end gap-3">
+        <p className="line-clamp-3 min-w-0 flex-1 text-sm wrap-anywhere text-destructive-foreground">
+          {thread.runtime?.lastError ?? <T>It stopped before it finished.</T>}
         </p>
-      )}
-      {projection === null ? (
-        <BodyText>
-          <T>Loading the question…</T>
-        </BodyText>
-      ) : (
-        <Requests key={scopedThreadKey(askingRef)} thread={asking} projection={projection} />
-      )}
+        <MarkReadButton disabled={disabled} onClick={() => void markRead()} />
+      </div>
+      <ErrorText>{error}</ErrorText>
     </>
   );
 }
 
-function Requests({ thread, projection }: { thread: Shell; projection: ThreadStructure }) {
+/** The text of the run that waits, never of an earlier one. */
+function ReplyText(props: {
+  thread: Shell;
+  projection: ThreadStructure | null;
+  runId: string | null;
+  cwd: string | undefined;
+}) {
+  const { thread, projection, runId } = props;
   const threadRef = threadRefOf(thread);
-  const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
-  const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
-  const setPrompt = useComposerDraftStore((store) => store.setPrompt);
-  const promptRef = useRef("");
-  const composerRef = useRef<ChatComposerHandle | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const requests = usePendingThreadRequests({
-    environmentId: thread.environmentId,
-    activeThreadId: thread.id,
-    serverProjection: projection,
-    supportsQuestionAttachments: false,
-    composerDraftTarget: threadRef,
-    setComposerDraftPrompt: setPrompt,
-    promptRef,
-    composerRef,
-    setThreadError: (_threadId, message) => setError(message),
-  });
-  const question = requests.activePendingUserInput;
-  const draft = usePendingUserInputDraft({
-    environmentId: thread.environmentId,
-    activeThreadId: thread.id,
-    activePendingUserInput: question,
-    supportsQuestionAttachments: false,
-  });
-  if (requests.pendingApprovals.length === 0 && question === null) {
-    const ask = pendingAskText(projection);
-    return <BodyText>{ask ?? <T>Open the thread to see what it needs from you.</T>}</BodyText>;
-  }
-  return (
-    // Several questions can be on this page, so none of them takes the number keys.
-    <BackgroundThreadContext value={true}>
-      {requests.pendingApprovals.map((approval) => (
-        <ChildApproval
-          key={approval.requestId}
-          embedded
-          entry={{ thread: threadRef, title: thread.title, approval }}
-        />
-      ))}
-      {question === null ? null : (
-        <div data-activity="question" className="-mx-1! border-b-0! py-0!">
-          <ComposerPendingUserInputPanel
-            pendingUserInputs={requests.pendingUserInputs}
-            pillCollapsed={false}
-            cwd={thread.worktreePath ?? project?.workspaceRoot}
-            threadRef={threadRef}
-            disabled={!canOperate}
-            respondingRequestIds={
-              requests.activePendingIsResponding
-                ? [...requests.respondingRequestIds, question.requestId]
-                : requests.respondingRequestIds
-            }
-            answers={draft.activePendingDraftAnswers}
-            questionIndex={draft.activePendingQuestionIndex}
-            answerField={{
-              onChange: requests.onChangeActivePendingUserInputCustomAnswer,
-              onPrevious: requests.onPreviousActivePendingUserInputQuestion,
-            }}
-            onToggleOption={requests.onSelectActivePendingUserInputOption}
-            onAdvance={requests.onAdvanceActivePendingUserInputStable}
-            onDismiss={(requestId) => void requests.onDismissUserInput(requestId)}
-          />
-        </div>
-      )}
-      <ErrorText>{error}</ErrorText>
-    </BackgroundThreadContext>
+  const reply = projection?.messages.findLast(
+    (message) =>
+      message.role === "assistant" &&
+      message.runId === runId &&
+      !message.streaming &&
+      message.text.trim().length > 0,
   );
-}
-
-function FailedBody({ thread }: { thread: Shell }) {
-  const markVisited = useMarkThreadVisited();
-  return (
-    <div className="flex items-end gap-3">
-      <p className="line-clamp-3 min-w-0 flex-1 text-sm wrap-anywhere text-destructive-foreground">
-        {thread.runtime?.lastError ?? <T>It stopped before it finished.</T>}
-      </p>
-      <MarkReadButton onClick={() => markVisited(threadRefOf(thread), new Date().toISOString())} />
-    </div>
+  if (reply) {
+    return (
+      <div className="max-h-96 min-w-0 overflow-y-auto text-sm">
+        <ChatMarkdown
+          text={reply.text}
+          cwd={thread.worktreePath ?? props.cwd}
+          threadRef={threadRef}
+        />
+      </div>
+    );
+  }
+  // The list can hear of a finished run before the thread's own detail does.
+  return projection?.runs.some((run) => run.id === runId && run.completedAt !== null) ? (
+    <BodyText>
+      <T>It finished without a written reply. Open the thread to see what it did.</T>
+    </BodyText>
+  ) : (
+    <LoadingText threadRef={threadRef} />
   );
 }
 
 function ReplyBody(props: {
   thread: Shell;
+  item: WaitingThread;
   cwd: string | undefined;
+  blocked: boolean;
   onWriting: (isWriting: boolean) => void;
 }) {
-  const { thread } = props;
+  const { thread, item } = props;
   const gt = useGT();
-  const threadRef: ScopedThreadRef = threadRefOf(thread);
-  const reply = useQuietThreadProjection(threadRef)?.projection.messages.findLast(
-    (message) =>
-      message.role === "assistant" && !message.streaming && message.text.trim().length > 0,
-  );
+  const threadRef = threadRefOf(thread);
+  const projection = useQuietThreadProjection(threadRef)?.projection ?? null;
   const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
-  const markVisited = useMarkThreadVisited();
+  const read = useMarkRead(thread, item.since);
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
   // The thread's own composer draft, so text typed here is not lost when the page closes.
   const draft = useComposerThreadDraft(threadRef);
   const setPrompt = useComposerDraftStore((store) => store.setPrompt);
+  const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
+  const followUpBehavior = useClientSettings((settings) => settings.followUpBehavior);
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
+  const freshSession = useFreshSessionArmed(scopedThreadKey(threadRef));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Files and quotes in the draft are only visible, and only sent, in the thread itself.
-  const draftHasMore = composerDraftHasUserContent({ ...draft, prompt: "" });
   const text = draft.prompt.trim();
-  const send = async () => {
-    if (sending || !canOperate || text.length === 0) return;
+  const running = isLive(thread);
+  // Only the thread's own composer shows these, or knows how to send them.
+  const needsThread =
+    composerDraftHasUserContent({ ...draft, prompt: "" }) ||
+    draft.modelSelectionExplicit === true ||
+    freshSession;
+  const isCommand = text.startsWith("/");
+  const canSend =
+    canOperate && !sending && !props.blocked && !needsThread && !isCommand && text.length > 0;
+  const send = async (alternateModifier: boolean) => {
+    if (!canSend) return;
+    const readDraft = () => useComposerDraftStore.getState().getComposerDraft(threadRef);
+    const sent = readDraft();
+    const activeRunId = thread.runtime?.activeRunId;
     setSending(true);
     setError(null);
     const result = await startTurn({
@@ -230,8 +224,24 @@ function ReplyBody(props: {
       input: {
         threadId: thread.id,
         message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-        runtimeMode: thread.runtimeMode,
-        interactionMode: thread.interactionMode,
+        runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
+        interactionMode: draft.interactionMode ?? thread.interactionMode,
+        dispatchMode: resolveComposerDispatchMode({
+          running,
+          alternateModifier,
+          activeTurnDefault: followUpBehavior,
+          canSteer: threadCanSteer(projection, {
+            compactCommandIsActive: false,
+            compactionRunning:
+              projection?.turnItems.some(
+                (turnItem) =>
+                  turnItem.type === "compaction" &&
+                  turnItem.runId === activeRunId &&
+                  turnItem.status === "running",
+              ) === true,
+            activeRunId,
+          }),
+        }),
       },
     });
     setSending(false);
@@ -241,27 +251,20 @@ function ReplyBody(props: {
       setError(failure instanceof Error ? failure.message : gt`Failed to send your reply.`);
       return;
     }
-    setPrompt(threadRef, "");
-    markVisited(threadRef, new Date().toISOString());
-    props.onWriting(false);
+    // The thread may be open elsewhere, with a new message started since.
+    if (!composerDraftContentChanged(sent, readDraft())) {
+      setPrompt(threadRef, "");
+      props.onWriting(false);
+    }
+    void read.markRead();
   };
   return (
     <>
-      <div className="max-h-96 min-w-0 overflow-y-auto text-sm">
-        {reply ? (
-          <ChatMarkdown
-            text={reply.text}
-            cwd={thread.worktreePath ?? props.cwd}
-            threadRef={threadRef}
-          />
-        ) : (
-          <T>Loading the reply…</T>
-        )}
-      </div>
+      <ReplyText thread={thread} projection={projection} runId={item.runId} cwd={props.cwd} />
       <div className="flex items-end gap-2">
-        {draftHasMore ? (
+        {needsThread ? (
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-            <T>Your draft for this thread has attachments. Open the thread to send it.</T>
+            <T>Your draft for this thread holds more than text. Open the thread to send it.</T>
           </p>
         ) : (
           <Textarea
@@ -278,46 +281,55 @@ function ReplyBody(props: {
               props.onWriting(event.currentTarget.value.length > 0);
             }}
             onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              const intent = composerSubmissionIntentForKey({
+                event: event.nativeEvent,
+                keybindings,
+                context: {},
+                isSoftwareKeyboardOpen,
+                isDraftThread: false,
+                isRunning: running,
+                sendShortcut,
+                prompt: draft.prompt,
+              });
+              if (intent !== "foreground" && intent !== "alternate") return;
               event.preventDefault();
-              void send();
+              void send(intent === "alternate");
             }}
           />
         )}
-        {draftHasMore || text.length === 0 ? (
+        {needsThread || text.length === 0 ? (
           <MarkReadButton
+            disabled={read.disabled}
             onClick={() => {
-              markVisited(threadRef, new Date().toISOString());
-              props.onWriting(false);
+              void read.markRead().then((done) => {
+                if (done) props.onWriting(false);
+              });
             }}
           />
         ) : (
-          <Button size="sm" disabled={!canOperate || sending} onClick={() => void send()}>
+          <Button size="sm" disabled={!canSend} onClick={() => void send(false)}>
             <T context="verb, sends a message">Send</T>
           </Button>
         )}
       </div>
-      <ErrorText>{error}</ErrorText>
+      {needsThread || text.length === 0 ? null : props.blocked ? (
+        <NoteText>
+          <T>It asked you something since. Answer that first; your reply is kept here.</T>
+        </NoteText>
+      ) : isCommand ? (
+        <NoteText>
+          <T>Commands only work in the thread itself. Open it to send this one.</T>
+        </NoteText>
+      ) : null}
+      <ErrorText>{error ?? read.error}</ErrorText>
     </>
   );
 }
 
-function MarkReadButton({ onClick }: { onClick: () => void }) {
+function MarkReadButton(props: { disabled: boolean; onClick: () => void }) {
   return (
-    <Button size="sm" variant="ghost" onClick={onClick}>
+    <Button size="sm" variant="ghost" {...props}>
       <T>Mark as read</T>
     </Button>
-  );
-}
-
-function BodyText({ children }: { children: ReactNode }) {
-  return <p className="text-sm wrap-anywhere">{children}</p>;
-}
-
-function ErrorText({ children }: { children: string | null }) {
-  return children === null ? null : (
-    <p role="alert" className="text-xs text-destructive-foreground">
-      {children}
-    </p>
   );
 }

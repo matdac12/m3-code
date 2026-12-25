@@ -23733,17 +23733,13 @@
   "3c5bd60cebed6cdb": ["Reply to ", ["title"]],
   "63753b6808c23328": ["Reply to ", ["title"], "…"],
   "37e48c17552b2bf5": ["Asked by ", { "i": 1, "v": "v" }],
-  "782e8b817a3f5a64": "Loading the question…",
   "93be8cf4a0fc0765": "Open the thread to see what it needs from you.",
   "e489aa8b36cbca1d": "It stopped before it finished.",
-  "cceaf00f28ba62c1": "Loading the reply…",
-  "56125a66c075a8ae": "Your draft for this thread has attachments. Open the thread to send it.",
   "fcc7fbed7e70721a": "Send",
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
   "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
-  "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23838,5 +23834,36 @@
   "4daf5c5d03e6ca77": "Bearbeiten",
   "6f043492a3bbd3da": "Befehle",
   "b00fb6d8d8986b17": "Lesen, Sonstiges",
-  "8c09ad82b93257f4": "Letzte Stunde"
+  "8c09ad82b93257f4": "Letzte Stunde",
+  "fe5e1e4f86186716": ["Wird geladen, sobald ", { "i": 1, "v": "v" }, " verbunden ist."],
+  "f0b3c8749b4f7aa9": "Auf diesem Rechner kannst du Threads nur ansehen.",
+  "c4836439dc280bd3": "Der fragende Agent läuft nicht mehr. Schreib ihm im Thread, damit es weitergeht.",
+  "e43254899b86ce05": "Deine Antwort hat Dateien im Anhang. Öffne den Thread, um sie zu senden.",
+  "47f0bd273378d719": ["Wartet darauf, dass du Folgendes erledigst: ", { "i": 1, "v": "v" }],
+  "4817eb205a96bea0": "Ein Gast hat eine Nachricht geschrieben. Öffne den Thread, um sie zu senden oder zu verwerfen.",
+  "5462f6601b4b1fff": "Der Plan ist fertig. Öffne den Thread, um ihn umzusetzen oder zu ändern.",
+  "9459d687cdcb8d3b": ["Thread öffnen: ", ["title"]],
+  "255559c32e04d67c": "Konnte nicht als gelesen markiert werden. Versuch es noch einmal.",
+  "58df9bf39adc8d3a": "Ohne schriftliche Antwort beendet. Öffne den Thread, um zu sehen, was gemacht wurde.",
+  "17d6aa122c335b70": "Dein Entwurf für diesen Thread enthält mehr als Text. Öffne den Thread, um ihn zu senden.",
+  "4e915eda50c8dd01": "Inzwischen gibt es eine Frage an dich. Beantworte sie zuerst; deine Antwort bleibt hier erhalten.",
+  "aa2bfc15028b6e79": "Befehle funktionieren nur im Thread selbst. Öffne ihn, um diesen zu senden.",
+  "56e2f83300a9c568": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Thread wartet auf dich"],
+        "other": [["count"], " Threads warten auf dich"]
+      }
+    ]
+  ],
+  "54e52dae1a76524f": "Deine Rechner werden geprüft…",
+  "ed0de7648f1f7698": "Auf den erreichbaren Rechnern wartet nichts",
+  "5d535e73a72f02ae": "Warten auf deine Antwort",
+  "16c6b58f024e1e9b": [
+    "Nicht verbunden mit ",
+    { "i": 1, "v": "v" },
+    ". Auch dort könnte etwas warten."
+  ]
 }

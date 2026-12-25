@@ -23358,17 +23358,13 @@
   "3c5bd60cebed6cdb": ["Reply to ", ["title"]],
   "63753b6808c23328": ["Reply to ", ["title"], "…"],
   "37e48c17552b2bf5": ["Asked by ", { "i": 1, "v": "v" }],
-  "782e8b817a3f5a64": "Loading the question…",
   "93be8cf4a0fc0765": "Open the thread to see what it needs from you.",
   "e489aa8b36cbca1d": "It stopped before it finished.",
-  "cceaf00f28ba62c1": "Loading the reply…",
-  "56125a66c075a8ae": "Your draft for this thread has attachments. Open the thread to send it.",
   "fcc7fbed7e70721a": "Send",
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
   "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
-  "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23459,5 +23455,36 @@
   "4daf5c5d03e6ca77": "Editing",
   "6f043492a3bbd3da": "Commands",
   "b00fb6d8d8986b17": "Reading, other",
-  "8c09ad82b93257f4": "Last hour"
+  "8c09ad82b93257f4": "Last hour",
+  "fe5e1e4f86186716": ["This loads once ", { "i": 1, "v": "v" }, " is connected."],
+  "f0b3c8749b4f7aa9": "You can only view threads on this machine.",
+  "c4836439dc280bd3": "The agent that asked is gone. Send it a message in the thread to go on.",
+  "e43254899b86ce05": "Your answer has files attached. Open the thread to send it.",
+  "47f0bd273378d719": ["It waits for you to finish this: ", { "i": 1, "v": "v" }],
+  "4817eb205a96bea0": "A guest wrote a message. Open the thread to send it or dismiss it.",
+  "5462f6601b4b1fff": "Its plan is ready. Open the thread to go ahead with it or change it.",
+  "9459d687cdcb8d3b": ["Open thread: ", ["title"]],
+  "255559c32e04d67c": "Could not mark it as read. Try again.",
+  "58df9bf39adc8d3a": "It finished without a written reply. Open the thread to see what it did.",
+  "17d6aa122c335b70": "Your draft for this thread holds more than text. Open the thread to send it.",
+  "4e915eda50c8dd01": "It asked you something since. Answer that first; your reply is kept here.",
+  "aa2bfc15028b6e79": "Commands only work in the thread itself. Open it to send this one.",
+  "56e2f83300a9c568": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread is waiting on you"],
+        "other": [["count"], " threads are waiting on you"]
+      }
+    ]
+  ],
+  "54e52dae1a76524f": "Checking your machines…",
+  "ed0de7648f1f7698": "Nothing is waiting on the machines in reach",
+  "5d535e73a72f02ae": "Waiting for your answer",
+  "16c6b58f024e1e9b": [
+    "Not connected to ",
+    { "i": 1, "v": "v" },
+    ". Something there may be waiting too."
+  ]
 }

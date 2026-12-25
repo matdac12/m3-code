@@ -22408,17 +22408,13 @@
   "3c5bd60cebed6cdb": ["Reply to ", ["title"]],
   "63753b6808c23328": ["Reply to ", ["title"], "…"],
   "37e48c17552b2bf5": ["Asked by ", { "i": 1, "v": "v" }],
-  "782e8b817a3f5a64": "Loading the question…",
   "93be8cf4a0fc0765": "Open the thread to see what it needs from you.",
   "e489aa8b36cbca1d": "It stopped before it finished.",
-  "cceaf00f28ba62c1": "Loading the reply…",
-  "56125a66c075a8ae": "Your draft for this thread has attachments. Open the thread to send it.",
   "fcc7fbed7e70721a": "Send",
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
   "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
-  "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -22495,5 +22491,28 @@
   "4daf5c5d03e6ca77": "편집",
   "6f043492a3bbd3da": "명령",
   "b00fb6d8d8986b17": "읽기, 기타",
-  "8c09ad82b93257f4": "지난 1시간"
+  "8c09ad82b93257f4": "지난 1시간",
+  "fe5e1e4f86186716": [{ "i": 1, "v": "v" }, "이(가) 연결되면 불러옵니다."],
+  "f0b3c8749b4f7aa9": "이 기기에서는 스레드를 볼 수만 있습니다.",
+  "c4836439dc280bd3": "질문한 에이전트가 종료되었습니다. 계속하려면 스레드에서 메시지를 보내세요.",
+  "e43254899b86ce05": "답변에 파일이 첨부되어 있습니다. 보내려면 스레드를 여세요.",
+  "47f0bd273378d719": ["다음을 완료하기를 기다립니다: ", { "i": 1, "v": "v" }],
+  "4817eb205a96bea0": "게스트가 메시지를 작성했습니다. 스레드를 열어 보내거나 닫으세요.",
+  "5462f6601b4b1fff": "계획이 준비되었습니다. 스레드를 열어 진행하거나 수정하세요.",
+  "9459d687cdcb8d3b": ["스레드 열기: ", ["title"]],
+  "255559c32e04d67c": "읽음으로 표시하지 못했습니다. 다시 시도하세요.",
+  "58df9bf39adc8d3a": "글로 된 답변 없이 끝났습니다. 스레드를 열어 무엇을 했는지 확인하세요.",
+  "17d6aa122c335b70": "이 스레드의 초안에 텍스트 외의 내용이 있습니다. 보내려면 스레드를 여세요.",
+  "4e915eda50c8dd01": "그 사이에 질문이 올라왔습니다. 먼저 답해 주세요. 작성한 답장은 여기에 보관됩니다.",
+  "aa2bfc15028b6e79": "명령은 스레드 안에서만 작동합니다. 보내려면 스레드를 여세요.",
+  "56e2f83300a9c568": [
+    ["count", "plural", { "other": ["스레드 ", ["count"], "개가 응답을 기다립니다"] }]
+  ],
+  "54e52dae1a76524f": "기기 확인 중…",
+  "ed0de7648f1f7698": "연결된 기기에는 대기 중인 항목이 없습니다",
+  "5d535e73a72f02ae": "답변 대기 중",
+  "16c6b58f024e1e9b": [
+    { "i": 1, "v": "v" },
+    "에 연결되지 않았습니다. 그곳에도 대기 중인 항목이 있을 수 있습니다."
+  ]
 }

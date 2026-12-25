@@ -23499,17 +23499,13 @@
   "3c5bd60cebed6cdb": ["Reply to ", ["title"]],
   "63753b6808c23328": ["Reply to ", ["title"], "…"],
   "37e48c17552b2bf5": ["Asked by ", { "i": 1, "v": "v" }],
-  "782e8b817a3f5a64": "Loading the question…",
   "93be8cf4a0fc0765": "Open the thread to see what it needs from you.",
   "e489aa8b36cbca1d": "It stopped before it finished.",
-  "cceaf00f28ba62c1": "Loading the reply…",
-  "56125a66c075a8ae": "Your draft for this thread has attachments. Open the thread to send it.",
   "fcc7fbed7e70721a": "Send",
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
   "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
-  "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23604,5 +23600,29 @@
   "4daf5c5d03e6ca77": "Redigering",
   "6f043492a3bbd3da": "Kommandon",
   "b00fb6d8d8986b17": "Läsning, övrigt",
-  "8c09ad82b93257f4": "Senaste timmen"
+  "8c09ad82b93257f4": "Senaste timmen",
+  "fe5e1e4f86186716": ["Laddas när ", { "i": 1, "v": "v" }, " är ansluten."],
+  "f0b3c8749b4f7aa9": "På den här datorn kan du bara läsa trådar.",
+  "c4836439dc280bd3": "Agenten som frågade är borta. Skriv till den i tråden för att fortsätta.",
+  "e43254899b86ce05": "Ditt svar har bifogade filer. Öppna tråden för att skicka det.",
+  "47f0bd273378d719": ["Den väntar på att du ska slutföra detta: ", { "i": 1, "v": "v" }],
+  "4817eb205a96bea0": "En gäst har skrivit ett meddelande. Öppna tråden för att skicka eller avfärda det.",
+  "5462f6601b4b1fff": "Planen är klar. Öppna tråden för att gå vidare med den eller ändra den.",
+  "9459d687cdcb8d3b": ["Öppna tråd: ", ["title"]],
+  "255559c32e04d67c": "Det gick inte att markera som läst. Försök igen.",
+  "58df9bf39adc8d3a": "Den blev klar utan skriftligt svar. Öppna tråden för att se vad den gjorde.",
+  "17d6aa122c335b70": "Ditt utkast för den här tråden innehåller mer än text. Öppna tråden för att skicka det.",
+  "4e915eda50c8dd01": "Den har frågat dig något sedan dess. Svara på det först; ditt svar finns kvar här.",
+  "aa2bfc15028b6e79": "Kommandon fungerar bara i själva tråden. Öppna den för att skicka det här.",
+  "56e2f83300a9c568": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " tråd väntar på dig"], "other": [["count"], " trådar väntar på dig"] }
+    ]
+  ],
+  "54e52dae1a76524f": "Kontrollerar dina datorer…",
+  "ed0de7648f1f7698": "Inget väntar på de datorer som går att nå",
+  "5d535e73a72f02ae": "Väntar på ditt svar",
+  "16c6b58f024e1e9b": ["Inte ansluten till ", { "i": 1, "v": "v" }, ". Något kan vänta där också."]
 }

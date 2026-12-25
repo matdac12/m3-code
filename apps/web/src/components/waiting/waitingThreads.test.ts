@@ -58,6 +58,47 @@ describe("threads waiting on the user", () => {
     expect(list([limited(at(1))])).toEqual([]);
   });
 
+  it("dates a failure by the run that failed, so an earlier visit does not hide it", () => {
+    const crashed = thread("crashed", {
+      ...ended(30),
+      lastVisitedAt: at(20),
+      runtime: {
+        threadId: ThreadId.make("crashed"),
+        status: "failed",
+        activeRunId: null,
+        updatedAt: at(5),
+      } as never,
+    });
+    expect(listWaitingThreads([crashed], now)).toMatchObject([{ kind: "failed", since: at(5) }]);
+  });
+
+  it("lists a worker's plan until it is decided on, even after a visit", () => {
+    const planned = {
+      ...ended(5),
+      runtime: null,
+      lastVisitedAt: at(1),
+      interactionMode: "plan",
+    } as const;
+    expect(
+      list([
+        thread("planned", { ...planned, hasActionableProposedPlan: true }),
+        thread("decided", { ...planned, hasActionableProposedPlan: false }),
+      ]),
+    ).toEqual(["blocked: planned"]);
+  });
+
+  it("lists a snoozed question again once its time has passed", () => {
+    const snoozed = (until: string) =>
+      thread("snoozed", {
+        hasPendingUserInput: true,
+        pendingUserInputAt: at(20),
+        snoozedUntil: until,
+        snoozedAt: at(10),
+      });
+    expect(list([snoozed(at(-1))])).toEqual([]);
+    expect(list([snoozed(at(1))])).toEqual(["blocked: snoozed"]);
+  });
+
   it("leaves out settled, archived and snoozed threads", () => {
     const asks = { hasPendingUserInput: true, pendingUserInputAt: at(1) } as const;
     expect(

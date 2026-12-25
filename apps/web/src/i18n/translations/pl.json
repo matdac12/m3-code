@@ -25363,17 +25363,13 @@
   "3c5bd60cebed6cdb": ["Reply to ", ["title"]],
   "63753b6808c23328": ["Reply to ", ["title"], "…"],
   "37e48c17552b2bf5": ["Asked by ", { "i": 1, "v": "v" }],
-  "782e8b817a3f5a64": "Loading the question…",
   "93be8cf4a0fc0765": "Open the thread to see what it needs from you.",
   "e489aa8b36cbca1d": "It stopped before it finished.",
-  "cceaf00f28ba62c1": "Loading the reply…",
-  "56125a66c075a8ae": "Your draft for this thread has attachments. Open the thread to send it.",
   "fcc7fbed7e70721a": "Send",
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
   "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
-  "d1adc36e7b2f9a47": "Blocked until you answer",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -25486,5 +25482,34 @@
   "4daf5c5d03e6ca77": "Edycja",
   "6f043492a3bbd3da": "Polecenia",
   "b00fb6d8d8986b17": "Czytanie, inne",
-  "8c09ad82b93257f4": "Ostatnia godzina"
+  "8c09ad82b93257f4": "Ostatnia godzina",
+  "fe5e1e4f86186716": ["Wczyta się, gdy ", { "i": 1, "v": "v" }, " będzie połączony."],
+  "f0b3c8749b4f7aa9": "Na tym komputerze możesz tylko przeglądać wątki.",
+  "c4836439dc280bd3": "Agent, który zapytał, już nie działa. Napisz do niego w wątku, aby kontynuować.",
+  "e43254899b86ce05": "Twoja odpowiedź ma załączone pliki. Otwórz wątek, aby ją wysłać.",
+  "47f0bd273378d719": ["Czeka, aż to dokończysz: ", { "i": 1, "v": "v" }],
+  "4817eb205a96bea0": "Gość napisał wiadomość. Otwórz wątek, aby ją wysłać lub odrzucić.",
+  "5462f6601b4b1fff": "Plan jest gotowy. Otwórz wątek, aby go zrealizować lub zmienić.",
+  "9459d687cdcb8d3b": ["Otwórz wątek: ", ["title"]],
+  "255559c32e04d67c": "Nie udało się oznaczyć jako przeczytane. Spróbuj ponownie.",
+  "58df9bf39adc8d3a": "Zakończono bez pisemnej odpowiedzi. Otwórz wątek, aby zobaczyć, co zrobiono.",
+  "17d6aa122c335b70": "Szkic dla tego wątku zawiera nie tylko tekst. Otwórz wątek, aby go wysłać.",
+  "4e915eda50c8dd01": "W międzyczasie pojawiło się pytanie. Najpierw na nie odpowiedz; Twoja wiadomość tu zostanie.",
+  "aa2bfc15028b6e79": "Polecenia działają tylko w samym wątku. Otwórz go, aby wysłać to polecenie.",
+  "56e2f83300a9c568": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " wątek czeka na Ciebie"],
+        "few": [["count"], " wątki czekają na Ciebie"],
+        "many": [["count"], " wątków czeka na Ciebie"],
+        "other": [["count"], " wątku czeka na Ciebie"]
+      }
+    ]
+  ],
+  "54e52dae1a76524f": "Sprawdzanie komputerów…",
+  "ed0de7648f1f7698": "Nic nie czeka na dostępnych komputerach",
+  "5d535e73a72f02ae": "Czekają na Twoją odpowiedź",
+  "16c6b58f024e1e9b": ["Brak połączenia z ", { "i": 1, "v": "v" }, ". Tam też coś może czekać."]
 }
