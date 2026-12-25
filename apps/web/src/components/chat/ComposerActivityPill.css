@@ -296,7 +296,7 @@
 [data-activity="question"] [data-activity="submit"],
 [data-limit-actions] [data-activity="submit"] {
   background: var(--foreground);
-  color: var(--background);
+  color: var(--app-theme-canvas, var(--background));
 }
 [data-activity="question"] [data-activity="submit"]:has(> svg:only-child) {
   padding-inline: 0;

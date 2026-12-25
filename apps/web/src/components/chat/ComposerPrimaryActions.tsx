@@ -102,7 +102,7 @@ const STOP_PENDING_MAX_MS = 10_000;
 const STOP_LANDED_CLICK_GUARD_MS = 500;
 
 const messageActionPillClassName =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-foreground font-medium text-base text-background outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-background/70 disabled:pointer-events-none disabled:opacity-40 sm:text-sm";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-foreground font-medium text-base text-on-foreground outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-background/70 disabled:pointer-events-none disabled:opacity-40 sm:text-sm";
 
 const preventPointerFocus: PointerEventHandler<HTMLElement> = (event) => {
   event.preventDefault();
@@ -459,7 +459,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full outline-none transition-all duration-150 enabled:cursor-pointer hover:scale-105 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-background/70 disabled:pointer-events-none disabled:hover:scale-100 motion-reduce:transition-none motion-reduce:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
         stageBackdropVariant
           ? "bg-transparent text-white shadow-xs enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
-          : "bg-foreground text-background hover:bg-foreground/90 disabled:bg-foreground/12 disabled:text-muted-foreground",
+          : "bg-foreground text-on-foreground hover:bg-foreground/90 disabled:bg-foreground/12 disabled:text-muted-foreground",
       )}
       {...pointerFocusProps}
       onClick={(event) => {

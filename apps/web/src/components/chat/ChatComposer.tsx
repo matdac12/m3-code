@@ -4964,7 +4964,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   <button
                     type="button"
                     data-chat-composer-transition-actions="true"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-background/70 disabled:bg-foreground/12 disabled:text-muted-foreground"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-on-foreground outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-background/70 disabled:bg-foreground/12 disabled:text-muted-foreground"
                     disabled={collapsedComposerPrimaryActionDisabled}
                     aria-label={collapsedComposerPrimaryActionLabel}
                     aria-busy={composerSendHeld || isSendBusy || undefined}

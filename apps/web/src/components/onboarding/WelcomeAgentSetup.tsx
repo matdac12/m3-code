@@ -772,7 +772,7 @@ function StepItem({
           status === "done"
             ? "text-success-foreground"
             : status === "current"
-              ? "bg-foreground font-semibold text-background"
+              ? "bg-foreground font-semibold text-on-foreground"
               : "border border-border text-muted-foreground",
         )}
       >
