@@ -166,7 +166,7 @@ import {
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import {
   SidebarCaptainConnector,
-  SidebarCaptainDetail,
+  SidebarCaptainCounts,
   SidebarCaptainToggle,
   type SidebarCaptain,
 } from "./SidebarCaptainDetail";
@@ -2414,24 +2414,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const stacked = multiline || captain !== undefined;
     const depth = sortable?.isDragging ? undefined : props.captainDepth;
     const connected = outline || depth !== undefined;
-    const extraLines =
-      captain !== undefined
-        ? Number(captain.leads) + Number(captain.counts.length > 0)
-        : Number(metaLine !== null && multiline);
+    const hasSecondLine =
+      captain !== undefined ? captain.counts.length > 0 : metaLine !== null && multiline;
     // content-visibility clips a box's contents to that box, and a connector crosses the 1px gap
     // above the row. So a connected row skips its surface, not the whole item. The hint sizes the
     // content box, so the surface's hint leaves out its own block padding.
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
-      extraLines === 2
-        ? "[contain-intrinsic-size:auto_--spacing(18)]"
-        : extraLines === 1
-          ? connected
-            ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
-            : "[contain-intrinsic-size:auto_--spacing(13.5)]"
-          : connected
-            ? "[contain-intrinsic-size:auto_--spacing(6)]"
-            : "[contain-intrinsic-size:auto_--spacing(9)]",
+      hasSecondLine
+        ? connected
+          ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
+          : "[contain-intrinsic-size:auto_--spacing(13.5)]"
+        : connected
+          ? "[contain-intrinsic-size:auto_--spacing(6)]"
+          : "[contain-intrinsic-size:auto_--spacing(9)]",
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
@@ -2726,12 +2722,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : null}
           </div>
           {multiline ? metaLine : null}
-          {captain !== undefined ? (
-            <SidebarCaptainDetail
-              threadRef={threadRef}
-              live={captain.leads && leaseLiveStatus}
-              counts={captain.counts}
-            />
+          {captain && captain.counts.length > 0 ? (
+            <SidebarCaptainCounts counts={captain.counts} />
           ) : null}
         </ThreadHoverCardTrigger>
       </li>

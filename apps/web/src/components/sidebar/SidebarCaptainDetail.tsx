@@ -1,12 +1,8 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
 import { ChevronDownIcon } from "~/classicIcons";
 import { useGT } from "gt-react";
 
 import { cn } from "~/lib/utils";
-import { textDirection } from "~/textDirection";
-import { useQuietThreadProjection } from "../../state/entities";
 import type { CaptainCount } from "./captainFolders";
-import { firstTextLine } from "./useThreadAsk";
 
 export interface SidebarCaptain {
   /** Leads the whole project, not a branch under its tracer. */
@@ -18,45 +14,19 @@ export interface SidebarCaptain {
   readonly onToggle: (() => void) | null;
 }
 
-/**
- * The captain's latest finished message and its threads' statuses. Shell rows carry no message
- * bodies, so this reads the captain's own detail, and only while the row is on screen.
- */
-export function SidebarCaptainDetail(props: {
-  threadRef: ScopedThreadRef;
-  live: boolean;
-  counts: readonly CaptainCount[];
-}) {
-  const projection = useQuietThreadProjection(props.live ? props.threadRef : null)?.projection;
-  const reply = projection?.messages.findLast(
-    (message) =>
-      message.role === "assistant" && !message.streaming && firstTextLine(message.text) !== null,
-  );
-  const line = firstTextLine(reply?.text);
+/** How many of a folded captain's threads are in each status. */
+export function SidebarCaptainCounts(props: { counts: readonly CaptainCount[] }) {
   return (
-    <>
-      {line === null ? null : (
-        <span
-          data-testid="sidebar-captain-line"
-          className="mt-0.5 block h-4 truncate text-xs text-secondary-label"
-          dir={textDirection(line)}
-        >
-          {line}
+    <span
+      data-testid="sidebar-captain-counts"
+      className="mt-0.5 flex h-4 min-w-0 gap-2.5 overflow-hidden text-xs font-medium whitespace-nowrap tabular-nums"
+    >
+      {props.counts.map((count) => (
+        <span key={count.label} className={count.className}>
+          {count.count} {count.label}
         </span>
-      )}
-      {props.counts.length > 0 ? (
-        <span
-          data-testid="sidebar-captain-counts"
-          className="mt-0.5 flex h-4 min-w-0 gap-2.5 overflow-hidden text-xs font-medium whitespace-nowrap tabular-nums"
-        >
-          {props.counts.map((count) => (
-            <span key={count.label} className={count.className}>
-              {count.count} {count.label}
-            </span>
-          ))}
-        </span>
-      ) : null}
-    </>
+      ))}
+    </span>
   );
 }
 
