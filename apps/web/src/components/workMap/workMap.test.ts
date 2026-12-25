@@ -11,6 +11,7 @@ import {
   listTracerThreads,
   supervisingTracer,
   threadShellKey,
+  threadsToTrace,
   deriveWorkFacts,
   threadWorkState,
   type WorkGitFacts,
@@ -50,6 +51,21 @@ const git = (files: readonly string[], extra: Partial<WorkGitFacts> = {}): WorkG
   ...extra,
 });
 const keys = (threads: readonly EnvironmentThreadShell[]) => threads.map((thread) => thread.id);
+
+describe("threadsToTrace", () => {
+  it("skips old finished threads unless they started one that still counts", () => {
+    const settled = (minutes: number) => ({
+      settledOverride: "settled",
+      settledAt: minutesAgo(minutes),
+    });
+    const lastWeek = settled(7 * 24 * 60);
+    const epic = shell("epic", lastWeek);
+    const worker = shell("worker");
+    const threads = [epic, worker, shell("today", settled(1)), shell("old", lastWeek)];
+    const launchers = { [threadShellKey(worker)]: threadShellKey(epic) };
+    expect(keys(threadsToTrace(threads, launchers, NOW))).toEqual(["epic", "worker", "today"]);
+  });
+});
 
 describe("listTracerThreads", () => {
   it("gives the lead its whole project and a tracer under it only what it started", () => {

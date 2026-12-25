@@ -36,6 +36,7 @@ import {
   listTracerThreads,
   supervisingTracer,
   threadShellKey,
+  threadsToTrace,
   type FileClash,
   type WorkCard,
   type WorkSection,
@@ -65,7 +66,10 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
   const nowMinute = useNowMinute();
   const now = `${nowMinute}:00.000Z`;
   const { threads: projectThreads, rootOf } = useTracerProject(threadRef);
-  const launchers = useThreadLaunchers(projectThreads, useConnectedEnvironmentIds());
+  const connected = useConnectedEnvironmentIds();
+  const known = useThreadLaunchers(NO_THREADS, connected);
+  const traced = threadsToTrace(projectThreads, known, now);
+  const launchers = useThreadLaunchers(traced, connected);
   const tracerKey = scopedThreadKey(threadRef);
   const threadByKey = new Map(projectThreads.map((thread) => [threadShellKey(thread), thread]));
   const tracer = threadByKey.get(tracerKey);
@@ -113,7 +117,7 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
     // Only a tracer under the lead depends on who started what, and that is read once per thread.
     const loading =
       leadKey !== tracerKey &&
-      projectThreads.some((thread) => launchers[threadShellKey(thread)] === undefined);
+      traced.some((thread) => launchers[threadShellKey(thread)] === undefined);
     return (
       <div className="flex h-full items-center px-5 py-12">
         <PageEmptyState

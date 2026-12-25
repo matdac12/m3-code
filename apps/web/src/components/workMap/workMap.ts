@@ -83,6 +83,31 @@ export function listTracerThreads(input: {
   });
 }
 
+/**
+ * The threads whose launcher the map needs: open ones, today's finished ones and whoever launched
+ * those. Each launcher costs a read of the thread, and a project can hold hundreds of old ones.
+ */
+export function threadsToTrace(
+  projectThreads: readonly Shell[],
+  launchers: Readonly<Record<string, string | null>>,
+  now: string,
+): readonly Shell[] {
+  const listed = projectThreads.filter(
+    (thread) => thread.settledOverride !== "settled" || settledToday(thread, now),
+  );
+  const keys = new Set(
+    listed.flatMap((thread) => {
+      const key = threadShellKey(thread);
+      return [key, ...ancestorKeys(key, launchers)];
+    }),
+  );
+  return projectThreads.filter((thread) => keys.has(threadShellKey(thread)));
+}
+
+const settledToday = (thread: Shell, now: string) =>
+  thread.settledOverride === "settled" &&
+  Date.parse(thread.settledAt ?? "") >= new Date(now).setHours(0, 0, 0, 0);
+
 function ancestorKeys(
   key: string,
   launchers: Readonly<Record<string, string | null>>,
@@ -142,7 +167,6 @@ export function buildWorkCards(input: {
   readonly launchers: Readonly<Record<string, string | null>>;
   readonly now: string;
 }): { readonly cards: readonly WorkCard[]; readonly wrappedUp: readonly Shell[] } {
-  const startOfDay = new Date(input.now).setHours(0, 0, 0, 0);
   const byAge = input.threads.toSorted(
     (left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt),
   );
@@ -156,12 +180,7 @@ export function buildWorkCards(input: {
   const isOpen = (thread: Shell) =>
     thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now: input.now });
   const wrappedUp = input.threads
-    .filter(
-      (thread) =>
-        thread.settledOverride === "settled" &&
-        !subjectOf.has(thread) &&
-        Date.parse(thread.settledAt ?? "") >= startOfDay,
-    )
+    .filter((thread) => settledToday(thread, input.now) && !subjectOf.has(thread))
     .toSorted((left, right) => Date.parse(right.settledAt!) - Date.parse(left.settledAt!));
   const groupKey = (thread: Shell): string => {
     const subject = subjectOf.get(thread);
