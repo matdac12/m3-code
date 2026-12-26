@@ -121,6 +121,7 @@ export function WaitingPage() {
               ) : null}
               {section("blocked", <T>Waiting for your answer</T>)}
               {section("reply", <T>Your tracers replied</T>)}
+              {section("talk", <T>Threads you are talking with</T>)}
               {section("failed", <T>Failed</T>)}
             </WorkspacePageContainer>
           )}
