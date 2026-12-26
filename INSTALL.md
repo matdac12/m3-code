@@ -88,4 +88,4 @@ Then reload the T3 Code window.
 ## Notes for agents
 
 - Only build. Do not start a server. In `~/.t3`, write only the two theme files.
-- Built and used on macOS. Not tested on Windows or Linux yet. If a step fails there, report the exact error before changing code.
+- Built and used on macOS and Windows 11. Not tested on Linux yet. If a step fails, report the exact error before changing code.
