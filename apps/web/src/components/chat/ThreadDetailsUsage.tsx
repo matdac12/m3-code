@@ -481,7 +481,7 @@ export function ThreadDetailsContext({
                     used === null && "ms-auto",
                   )}
                 >
-                  {used !== null ? `${Math.round(used)}%` : usedTokens}
+                  {usedTokens}
                 </span>
               </span>
             </CollapsibleTrigger>
