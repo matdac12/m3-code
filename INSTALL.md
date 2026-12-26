@@ -1,5 +1,8 @@
 # Install this frontend
 
+> [!WARNING]
+> A custom frontend has full access to your T3 Code desktop app: your conversations, your projects, your connected environments, and commands with your permissions. Only install it if you trust the source.
+
 For a person or a coding agent. This is a personal build of the T3 Code interface, based on [refurnish](https://github.com/maria-rcks/refurnish). It is built on each machine from this repo.
 
 Do not use refurnish's own installer or `update.sh` here: they install the original, without the changes in this repo.
@@ -7,7 +10,7 @@ Do not use refurnish's own installer or `update.sh` here: they install the origi
 ## You need
 
 - The **Nightly** version of [T3 Code](https://t3.codes/download).
-- Git, signed in to a GitHub account that can open this private repo (`gh auth login`, then `gh auth setup-git`).
+- Git. The repo is public, so no GitHub sign-in is needed.
 - [Vite+](https://viteplus.dev/guide/), the `vp` command. Check with `vp --version`. If it is missing, install it and open a new terminal:
   - macOS and Linux: `curl -fsSL https://vite.plus | bash`
   - Windows (PowerShell): `irm https://vite.plus/ps1 | iex`
@@ -19,10 +22,12 @@ Pick a folder that can stay where it is, because T3 Code loads the build from th
 ```sh
 git clone -c core.longpaths=true https://github.com/matdac12/refurnish-captain.git
 cd refurnish-captain
-vp install
+vp install --filter "@t3tools/web..."
 cd apps/web
 vp build
 ```
+
+The filter installs only what the interface needs, not the mobile and desktop tooling.
 
 `core.longpaths` matters only on Windows, where some file paths here are too long without it.
 
@@ -36,13 +41,40 @@ The person does this in T3 Code. Agent: stop here and give them the full path of
 2. Pick the `apps/web/dist` folder.
 3. Choose **Trust and Use**.
 
+## Cloudbreaker theme
+
+Optional. [Cloudbreaker](https://github.com/Haaris-7/Cloudbreaker) is a dark theme by Haaris-7 (MIT). The copy in `themes/cloudbreaker` adds blue status icons in the sidebar. The background photo is not in this repo; it comes from the theme gallery.
+
+Put both files in `.t3/userdata/themes` in your home folder, or in the `themesDir` that `t3_theme_read` returns. Keep both names, and back up any `cloudbreaker` files already there.
+
+Windows (PowerShell), from the `refurnish-captain` folder:
+
+```powershell
+$themes = "$HOME\.t3\userdata\themes"
+New-Item -ItemType Directory -Force $themes | Out-Null
+Invoke-WebRequest https://fursonek.github.io/t3code-themes/themes/cloudbreaker.webp -OutFile "$themes\cloudbreaker.webp"
+Copy-Item themes\cloudbreaker\cloudbreaker.json $themes
+```
+
+macOS and Linux:
+
+```sh
+mkdir -p ~/.t3/userdata/themes
+curl -fsSL -o ~/.t3/userdata/themes/cloudbreaker.webp https://fursonek.github.io/t3code-themes/themes/cloudbreaker.webp
+cp themes/cloudbreaker/cloudbreaker.json ~/.t3/userdata/themes/
+```
+
+SHA-256 of the photo this was made with: `33fa48c34d0d52e002237e948c3c73bb135d8dc11b313eaa135e80854eae1438`.
+
+Then choose **Cloudbreaker** in **Settings > Appearance**. An agent running inside T3 Code can do it with `t3_theme_set` and `themeId: "cloudbreaker"`.
+
 ## Update
 
 From the `refurnish-captain` folder:
 
 ```sh
 git pull
-vp install
+vp install --filter "@t3tools/web..."
 cd apps/web
 vp build
 ```
@@ -55,5 +87,5 @@ Then reload the T3 Code window.
 
 ## Notes for agents
 
-- Only build. Do not start a server, and do not touch T3 Code's data in `~/.t3`.
+- Only build. Do not start a server. In `~/.t3`, write only the two theme files.
 - Built and used on macOS. Not tested on Windows or Linux yet. If a step fails there, report the exact error before changing code.

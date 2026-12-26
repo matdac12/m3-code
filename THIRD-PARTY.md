@@ -7,3 +7,7 @@ The MIT license covers T3 Code's source code, not its brand. T3 Code, T3 Connect
 **Libraries.** Each build carries the licenses of the libraries inside it, in `third-party-licenses.json` and `pierre-icons-LICENSE.txt` in the install folder.
 
 **Gabarito** (https://github.com/naipefoundry/gabarito), SIL Open Font License 1.1. The letters of the wordmark are drawn from it. The font itself is not included.
+
+**refurnish** (https://github.com/maria-rcks/refurnish), MIT license, by Maria. This repo is a modified version of it.
+
+**Cloudbreaker** (https://github.com/Haaris-7/Cloudbreaker), MIT license, Copyright (c) 2026 Haaris-7. `themes/cloudbreaker` holds a modified copy, with [its license](themes/cloudbreaker/LICENSE.txt).

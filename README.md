@@ -1,11 +1,8 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="logo/wordmark-dark.svg">
-  <img src="logo/wordmark-light.svg" alt="refurnish" height="56">
-</picture>
+# refurnish-captain
 
-A different interface for the [T3 Code](https://t3.codes) desktop app. Your threads, agents and settings stay as they are.
+My personal version of [refurnish](https://github.com/maria-rcks/refurnish) by Maria, a different interface for the [T3 Code](https://t3.codes) desktop app. Your threads, agents and settings stay as they are.
 
-refurnish is unofficial: it is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
+This is unofficial. It is based on T3 Code's source code, and it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.webp">
@@ -14,7 +11,14 @@ refurnish is unofficial: it is based on T3 Code's source code, but it is not aff
 
 <!-- video: when it is ready, drag the mp4 into this file in GitHub's web editor and leave the link it makes alone on this line -->
 
-## What is different
+## What this version adds
+
+- **Captain threads.** A thread whose title starts with "TRACER" leads its project in the sidebar, with the threads it launched as branches below it.
+- **Work map.** A side panel that shows where each of a tracer's workers stands, through review, fixes and merge.
+- **Waiting page.** Everything that needs your answer, in one place.
+- **Fixes for see-through themes**, such as [Cloudbreaker](INSTALL.md#cloudbreaker-theme).
+
+## What refurnish changes
 
 T3 Code's own interface is on the left, refurnish on the right.
 
@@ -42,7 +46,7 @@ Also:
 
 ## Install and update
 
-This is a personal build with its own changes. Follow [INSTALL.md](INSTALL.md), not refurnish's installer, which installs the original.
+Follow [INSTALL.md](INSTALL.md), not refurnish's installer, which installs the original.
 
 ## Go back
 
@@ -50,11 +54,11 @@ This is a personal build with its own changes. Follow [INSTALL.md](INSTALL.md), 
 
 ## Source
 
-Based on [maria-rcks/refurnish](https://github.com/maria-rcks/refurnish) at `37903438`. The interface lives in [`apps/web`](apps/web). The other folders are T3 Code, and their docs describe T3 Code.
+Based on [maria-rcks/refurnish](https://github.com/maria-rcks/refurnish) at `37903438`, with later changes from its `main` picked in. The interface lives in [`apps/web`](apps/web). The other folders are T3 Code, and their docs describe T3 Code.
 
 ## Report a problem
 
-[Report a bug](https://github.com/maria-rcks/refurnish/issues/new?template=bug.yml) or [share an idea](https://github.com/maria-rcks/refurnish/issues/new?template=idea.yml).
+[Open an issue here](https://github.com/matdac12/refurnish-captain/issues), not in refurnish, unless the original has the same bug.
 
 If a bug is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues).
 
