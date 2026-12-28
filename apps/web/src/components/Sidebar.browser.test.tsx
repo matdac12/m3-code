@@ -62,6 +62,7 @@ import { SidebarChromeFooter } from "./sidebar/SidebarChrome";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
+import { useAwayEnvironmentIds } from "./sidebar/useAwayEnvironmentIds";
 import { SidebarProvider } from "./ui/sidebar";
 
 vi.mock(import("../state/olderSettledShelf"), async (original) => {
@@ -75,6 +76,7 @@ vi.mock("../hooks/useHandleNewThread", { spy: true });
 vi.mock("../hooks/useNowMinute", { spy: true });
 vi.mock("../hooks/useThreadRouteTarget", { spy: true });
 vi.mock("./sidebar/SidebarThreadRow", { spy: true });
+vi.mock("./sidebar/useAwayEnvironmentIds", { spy: true });
 vi.mock("../state/session", { spy: true });
 vi.mock("../state/use-orchestration-command", { spy: true });
 vi.mock("../localApi", { spy: true });
@@ -207,11 +209,14 @@ describe("sidebar captain cards", () => {
       routeDraftId: null,
       routeThreadRef: null,
     });
-    await using screen = await render(
+    vi.mocked(useAwayEnvironmentIds).mockReturnValue([]);
+    stack.defer(() => vi.mocked(useAwayEnvironmentIds).mockReset());
+    const sidebar = () => (
       <SidebarProvider>
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-      </SidebarProvider>,
+      </SidebarProvider>
     );
+    await using screen = await render(sidebar());
     const titles = () =>
       [...document.querySelectorAll("[data-thread-item]")].map(
         (row) =>
@@ -232,6 +237,14 @@ describe("sidebar captain cards", () => {
     await vi.waitFor(() => expect(titles()).toEqual(["TRACER", "Plain thread"]));
     await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
     await vi.waitFor(() => expect(titles()).toHaveLength(6));
+
+    // Once the tracer's machine is away, its workers go back to their own projects.
+    vi.mocked(useAwayEnvironmentIds).mockReturnValue([bakery.environmentId]);
+    await screen.rerender(sidebar());
+    await vi.waitFor(() =>
+      expect(document.querySelector("[aria-label='Hide threads']")).toBeNull(),
+    );
+    expect(titles()).toHaveLength(6);
   });
 });
 

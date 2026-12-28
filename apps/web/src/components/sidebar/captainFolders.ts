@@ -98,8 +98,8 @@ export function arrangeLaunches<T extends CaptainOrder>(
     readonly keyOf: (thread: T) => string;
     readonly rankOf: (thread: T) => number;
     readonly launchers: Launchers;
-    /** False while the launcher is out of reach of a thread it launched. */
-    readonly canLead: (launcher: T, thread: T) => boolean;
+    /** False while the launcher's machine is away. */
+    readonly canLead: (launcher: T) => boolean;
   },
 ): {
   readonly tops: readonly T[];
@@ -114,7 +114,7 @@ export function arrangeLaunches<T extends CaptainOrder>(
     if (isCaptainThread(thread) && thread.pinnedAt != null) return undefined;
     return launcherKeys(keyOf(thread), launchers)
       .map((key) => threadByKey.get(key))
-      .find((above) => above !== undefined && canLead(above, thread));
+      .find((above) => above !== undefined && canLead(above));
   };
   const placeOf = (thread: T): { readonly lead: T; readonly head: T } | null => {
     const seen = new Set([thread]);
