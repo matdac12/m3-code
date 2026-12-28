@@ -182,9 +182,11 @@ export function listCaptainRows<T>(
     readonly isOpen: (head: T) => boolean;
     readonly isRoute: (thread: T) => boolean;
     readonly needsUser: (thread: T) => boolean;
+    /** More hangs off the captain below these rows, so its line goes on past the last one. */
+    readonly continues?: boolean;
   },
 ): { readonly rows: ReadonlyArray<CaptainFolderRow<T>>; readonly more: readonly T[] } {
-  const { folded, limit, isOpen, isRoute, needsUser } = options;
+  const { folded, limit, isOpen, isRoute, needsUser, continues = false } = options;
   if (folded) {
     const route = branches.flatMap(({ head, workers }) => [head, ...workers]).filter(isRoute);
     return {
@@ -197,7 +199,7 @@ export function listCaptainRows<T>(
   const listed = branches.filter(isListed);
   return {
     rows: listed.flatMap(({ head, workers }, index): CaptainFolderRow<T>[] => {
-      const last = index === listed.length - 1;
+      const last = !continues && index === listed.length - 1;
       const shown = isOpen(head)
         ? workers
         : workers.filter((thread) => isRoute(thread) || needsUser(thread));

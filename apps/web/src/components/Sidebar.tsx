@@ -68,6 +68,7 @@ import {
   parseScopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
+  scopedProjectKey,
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import {
@@ -316,6 +317,9 @@ import {
   liftPinnedCaptains,
   type CaptainCount,
 } from "./sidebar/captainFolders";
+import type { CloudWorker } from "./sidebar/cloudWorkers";
+import { cloudWorkerStatus, SidebarCloudWorkers } from "./sidebar/SidebarCloudWorkers";
+import { placeCloudWorkers, useCloudWorkers } from "./sidebar/useCloudWorkers";
 import { SidebarWaitingRow } from "./sidebar/SidebarWaitingRow";
 import { useThreadLaunchers } from "./sidebar/useThreadLaunchers";
 import {
@@ -596,6 +600,7 @@ interface FolderCaptain {
 type FolderCaptainRow = CaptainFolderRow<EnvironmentThreadShell>;
 
 const NO_FOLDED_CAPTAINS: readonly string[] = [];
+const NO_WORKERS: readonly CloudWorker[] = [];
 const FOLDED_CAPTAINS_SCHEMA = Schema.Array(Schema.String);
 
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
@@ -825,6 +830,10 @@ function useSidebarThreads(input: {
       connectedEnvironmentIds.length === 0 ||
       connectedEnvironmentIds.includes(launcher.environmentId),
   });
+  const cloudWorkers = placeCloudWorkers(
+    useCloudWorkers(folderGroups !== null),
+    launchTree.branchesOf,
+  );
   const projectFolders =
     folderGroups === null
       ? null
@@ -836,6 +845,8 @@ function useSidebarThreads(input: {
           const showAll = !collapsed && showAllFolderKeys.has(folder.group.projectKey);
           const captains = new Map<string, FolderCaptain>();
           const captainRows = new Map<string, FolderCaptainRow>();
+          // By the key of the row they list below.
+          const cloudWorkersBelow = new Map<string, readonly CloudWorker[]>();
           const led = folder.threads.flatMap((lead) => {
             const branches = launchTree.branchesOf.get(lead);
             if (branches === undefined) return [];
@@ -844,11 +855,19 @@ function useSidebarThreads(input: {
             const isOpen = (thread: EnvironmentThreadShell) =>
               openedBranches.includes(threadShellKey(thread));
             const members = branches.flatMap(({ head, workers }) => [head, ...workers]);
+            const cloud = cloudWorkers.get(leadKey) ?? NO_WORKERS;
             captains.set(leadKey, {
               leads: true,
-              counts: folded ? countCaptainStatuses(members.map(statusOf)) : [],
+              counts: folded
+                ? countCaptainStatuses([
+                    ...members.map(statusOf),
+                    ...cloud
+                      .filter(({ status }) => status !== "done")
+                      .map(({ status }) => cloudWorkerStatus(gt, status)),
+                  ])
+                : [],
               folded,
-              foldable: branches.length > 0,
+              foldable: branches.length > 0 || cloud.length > 0,
             });
             if (collapsed) {
               const all = [lead, ...members];
@@ -867,6 +886,7 @@ function useSidebarThreads(input: {
             }
             const list = (limit: number) =>
               listCaptainRows(branches, {
+                continues: cloud.length > 0,
                 folded,
                 limit,
                 isOpen,
@@ -876,6 +896,9 @@ function useSidebarThreads(input: {
             const preview = list(PROJECT_FOLDER_PREVIEW_COUNT);
             const { rows } = showAll ? list(Number.POSITIVE_INFINITY) : preview;
             for (const row of rows) captainRows.set(threadShellKey(row.thread), row);
+            if (cloud.length > 0 && !folded) {
+              cloudWorkersBelow.set(threadShellKey(rows.at(-1)?.thread ?? lead), cloud);
+            }
             return [{ threads: [lead, ...rows.map(({ thread }) => thread)], more: preview.more }];
           });
           const ledHidden = led.flatMap(({ more }) => more);
@@ -889,6 +912,12 @@ function useSidebarThreads(input: {
             collapsed,
             captains,
             captainRows,
+            cloudWorkersBelow,
+            cloudWorkers: collapsed
+              ? NO_WORKERS
+              : folder.group.memberProjectRefs.flatMap(
+                  (ref) => cloudWorkers.get(scopedProjectKey(ref)) ?? NO_WORKERS,
+                ),
             threads: [
               ...led.flatMap((one) => one.threads),
               ...(showAll
@@ -4607,6 +4636,27 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 folder.captainRows.get(threadShellKey(thread)),
                                 !isFromFolderProject(thread, folder.group),
                               ),
+                            );
+                            const cloud = folder.cloudWorkersBelow.get(threadShellKey(thread));
+                            if (cloud !== undefined) {
+                              items.push(
+                                <SidebarCloudWorkers
+                                  key={`cloud-workers:${threadShellKey(thread)}`}
+                                  workers={cloud}
+                                  connected
+                                  navigationParent={folderRow}
+                                />,
+                              );
+                            }
+                          }
+                          if (folder.cloudWorkers.length > 0) {
+                            items.push(
+                              <SidebarCloudWorkers
+                                key={`cloud-workers:${folder.group.projectKey}`}
+                                workers={folder.cloudWorkers}
+                                connected={false}
+                                navigationParent={folderRow}
+                              />,
                             );
                           }
                           if (showMore || folder.canShowLess) {
