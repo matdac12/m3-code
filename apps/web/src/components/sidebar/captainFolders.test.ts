@@ -2,7 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  arrangeCaptainFolder,
+  arrangeLaunches,
   captainMemberRank,
   countCaptainStatuses,
   isCaptainThread,
@@ -21,14 +21,24 @@ const thread = (title: string, icon: string | null = null, createdAt = "2026-12-
 const arrange = (
   threads: ReturnType<typeof thread>[],
   launchers: Readonly<Record<string, string>> = {},
+  away: readonly string[] = [],
 ) =>
-  arrangeCaptainFolder(threads, {
+  arrangeLaunches(threads, {
     keyOf: (row) => row.title,
     rankOf: (row) => captainMemberRank(row.icon),
-    launcherOf: (row) => launchers[row.title],
+    launchers,
+    canLead: (launcher) => !away.includes(launcher.title),
   });
-const tree = (led: ReturnType<typeof arrange>) =>
-  led?.branches.map(({ head, workers }) => [head.title, ...workers.map((row) => row.title)]);
+/** Each thread at the top, with the branches under it. */
+const tree = ({ tops, branchesOf }: ReturnType<typeof arrange>) =>
+  tops.map((top) => [
+    top.title,
+    ...(branchesOf.get(top) ?? []).map(({ head, workers }) =>
+      [head, ...workers].map((row) => row.title).join(" > "),
+    ),
+  ]);
+const launchedBy = (launcher: string, ...titles: string[]) =>
+  Object.fromEntries(titles.map((title) => [title, launcher]));
 
 describe("captain folders", () => {
   it("knows a captain by its title", () => {
@@ -37,45 +47,78 @@ describe("captain folders", () => {
   });
 
   it("lists what needs the user, new results, busy rows, then the rest in their own order", () => {
-    const led = arrange([
+    const threads = [
       thread("read a"),
       thread("working", "working"),
       thread("done", "done"),
       thread("TRACER", "working"),
       thread("read b"),
       thread("input", "input"),
+    ];
+    const launchers = launchedBy("TRACER", "read a", "working", "done", "read b", "input");
+    expect(tree(arrange(threads, launchers))).toEqual([
+      ["TRACER", "input", "done", "working", "read a", "read b"],
     ]);
-    expect(led?.lead.title).toBe("TRACER");
-    expect(tree(led)).toEqual([["input"], ["done"], ["working"], ["read a"], ["read b"]]);
   });
 
-  it("keeps the first tracer in charge when it launches a subtracer, unless another is pinned", () => {
+  it("hangs a thread only under the tracer that launched it, in any project", () => {
+    const threads = [
+      thread("mine"),
+      thread("TRACER B"),
+      { ...thread("abroad"), projectId: "cafe" },
+      thread("TRACER A", null, "2026-12-24T08:00:00Z"),
+      thread("near"),
+      thread("child of mine"),
+    ];
+    const launchers = {
+      ...launchedBy("TRACER A", "abroad"),
+      ...launchedBy("TRACER B", "near"),
+      ...launchedBy("mine", "child of mine"),
+    };
+    expect(tree(arrange(threads, launchers))).toEqual([
+      ["TRACER A", "abroad"],
+      ["TRACER B", "near"],
+      ["mine"],
+      ["child of mine"],
+    ]);
+  });
+
+  it("keeps a tracer launched by another tracer under it, unless it is pinned", () => {
     const main = thread("TRACER", null, "2026-12-24T08:00:00Z");
     const sub = thread("TRACER - SUB", null, "2026-12-25T08:00:00Z");
-    const led = arrange([sub, thread("worker"), main], { worker: "TRACER - SUB" });
-    expect(led?.lead.title).toBe("TRACER");
-    expect(tree(led)).toEqual([["TRACER - SUB", "worker"]]);
+    const launchers = { "TRACER - SUB": "TRACER", worker: "TRACER - SUB" };
+    expect(tree(arrange([sub, thread("worker"), main], launchers))).toEqual([
+      ["TRACER", "TRACER - SUB > worker"],
+    ]);
     const pinned = { ...sub, pinnedAt: "2026-12-25T09:00:00Z" };
-    expect(arrange([main, pinned])?.lead.title).toBe("TRACER - SUB");
+    expect(tree(arrange([main, pinned, thread("worker")], launchers))).toEqual([
+      ["TRACER - SUB", "worker"],
+      ["TRACER"],
+    ]);
   });
 
   it("nests what a thread launched under it, two levels at most", () => {
-    const threads = ["TRACER", "own", "epic", "ticket", "review", "orphan"].map((title) =>
-      thread(title),
-    );
-    const launchers = {
-      own: "TRACER",
-      epic: "TRACER",
-      ticket: "epic",
-      review: "ticket",
-      orphan: "an earlier tracer",
-    };
+    const threads = ["TRACER", "own", "epic", "ticket", "review"].map((title) => thread(title));
+    const launchers = { own: "TRACER", epic: "TRACER", ticket: "epic", review: "ticket" };
     expect(tree(arrange(threads, launchers))).toEqual([
-      ["own"],
-      ["epic", "ticket", "review"],
+      ["TRACER", "own", "epic > ticket > review"],
+    ]);
+  });
+
+  it("lists every thread once when a launcher is gone, away or unknown", () => {
+    const threads = ["TRACER", "epic", "ticket", "orphan"].map((title) => thread(title));
+    const launchers = { epic: "TRACER", ticket: "settled", settled: "epic", orphan: "archived" };
+    // The nearest listed launcher takes over from a settled one.
+    expect(tree(arrange(threads, launchers))).toEqual([["TRACER", "epic > ticket"], ["orphan"]]);
+    expect(tree(arrange(threads, launchers, ["epic"]))).toEqual([
+      ["TRACER", "epic", "ticket"],
       ["orphan"],
     ]);
-    expect(tree(arrange(threads, { own: "epic", epic: "own" }))?.flat()).toHaveLength(5);
+    expect(tree(arrange(threads, launchers, ["TRACER"])).flat()).toHaveLength(4);
+    const loop = { TRACER: "epic", epic: "TRACER", ticket: "epic" };
+    expect(tree(arrange(threads, loop)).flat().toSorted()).toEqual(
+      ["TRACER", "epic", "orphan", "ticket"].toSorted(),
+    );
   });
 
   it("keeps a folded branch's worker in sight when it needs the user or is open", () => {
@@ -88,10 +131,11 @@ describe("captain folders", () => {
         thread("busy", "working"),
         thread("open", "working"),
       ],
-      { asks: "epic", busy: "epic", open: "epic" },
+      { ...launchedBy("TRACER", "plain", "epic"), ...launchedBy("epic", "asks", "busy", "open") },
     );
+    const branches = led.branchesOf.get(led.tops[0]!)!;
     const rows = (options: { folded?: boolean; opened?: boolean; limit?: number }) => {
-      const listed = listCaptainRows(led?.branches ?? [], {
+      const listed = listCaptainRows(branches, {
         folded: options.folded ?? false,
         limit: options.limit ?? 6,
         isOpen: () => options.opened ?? false,
@@ -116,10 +160,6 @@ describe("captain folders", () => {
       more: ["plain"],
     });
     expect(rows({ folded: true }).rows).toEqual(["1 open last"]);
-  });
-
-  it("leaves a project without a captain alone", () => {
-    expect(arrange([thread("worker")])).toBeNull();
   });
 
   it("lifts a pinned captain only when its project has a folder to list it", () => {

@@ -50,7 +50,11 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
-import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
+import {
+  useConnectedEnvironmentIds,
+  useEnvironmentIdentities,
+  usePrimaryEnvironmentId,
+} from "../state/environments";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -164,7 +168,7 @@ describe("sidebar header new thread", () => {
 });
 
 describe("sidebar captain cards", () => {
-  it("lists a pinned tracer once, above its project's threads, and folds them", async () => {
+  it("lists a pinned tracer once, above the threads it launched in any project, and folds them", async () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
@@ -173,7 +177,12 @@ describe("sidebar captain cards", () => {
     }
     localStorage.setItem(
       "captain:sidebar:launchers",
-      JSON.stringify({ "local:thread-5": "local:thread-2", "local:thread-6": "local:thread-2" }),
+      JSON.stringify({
+        "local:thread-1": "local:thread-3",
+        "local:thread-2": "local:thread-3",
+        "local:thread-5": "local:thread-2",
+        "local:thread-6": "local:thread-2",
+      }),
     );
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
     const bakery = project("bakery");
@@ -186,7 +195,7 @@ describe("sidebar captain cards", () => {
     });
     vi.mocked(useQuietThreadShells).mockReturnValue([
       shell(bakery.id, 1, "Worker one"),
-      shell(bakery.id, 2, "Worker two"),
+      shell(other.id, 2, "Worker two"),
       shell(bakery.id, 3, "TRACER", true),
       shell(other.id, 4, "Plain thread"),
       shell(bakery.id, 5, "Nested one"),
@@ -202,11 +211,14 @@ describe("sidebar captain cards", () => {
       routeDraftId: null,
       routeThreadRef: null,
     });
-    await using screen = await render(
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([]);
+    stack.defer(() => vi.mocked(useConnectedEnvironmentIds).mockReset());
+    const sidebar = () => (
       <SidebarProvider>
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-      </SidebarProvider>,
+      </SidebarProvider>
     );
+    await using screen = await render(sidebar());
     const titles = () =>
       [...document.querySelectorAll("[data-thread-item]")].map(
         (row) =>
@@ -217,6 +229,7 @@ describe("sidebar captain cards", () => {
     await expect.element(screen.getByText("TRACER")).toBeVisible();
     expect(titles()[0]).toBe("TRACER");
     expect(titles().toSorted()).toEqual(["Plain thread", "TRACER", "Worker one", "Worker two"]);
+    expect(titles().at(-1)).toBe("Plain thread");
 
     await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
     await vi.waitFor(() => expect(titles()).toHaveLength(6));
@@ -226,6 +239,14 @@ describe("sidebar captain cards", () => {
     await vi.waitFor(() => expect(titles()).toEqual(["TRACER", "Plain thread"]));
     await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
     await vi.waitFor(() => expect(titles()).toHaveLength(6));
+
+    // While only another machine is connected, the workers go back to their own projects.
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([EnvironmentId.make("elsewhere")]);
+    await screen.rerender(sidebar());
+    await vi.waitFor(() =>
+      expect(document.querySelector("[aria-label='Hide threads']")).toBeNull(),
+    );
+    expect(titles()).toHaveLength(6);
   });
 });
 

@@ -53,30 +53,27 @@ const git = (files: readonly string[], extra: Partial<WorkGitFacts> = {}): WorkG
 const keys = (threads: readonly EnvironmentThreadShell[]) => threads.map((thread) => thread.id);
 
 describe("threadsToTrace", () => {
-  it("skips old finished threads unless they started one that still counts", () => {
+  it("skips threads that finished before today", () => {
     const settled = (minutes: number) => ({
       settledOverride: "settled",
       settledAt: minutesAgo(minutes),
     });
-    const lastWeek = settled(7 * 24 * 60);
-    const epic = shell("epic", lastWeek);
-    const worker = shell("worker");
-    const threads = [epic, worker, shell("today", settled(1)), shell("old", lastWeek)];
-    const launchers = { [threadShellKey(worker)]: threadShellKey(epic) };
-    expect(keys(threadsToTrace(threads, launchers, NOW))).toEqual(["epic", "worker", "today"]);
+    const old = shell("old", settled(7 * 24 * 60));
+    const threads = [shell("worker"), shell("today", settled(1)), old];
+    expect(keys(threadsToTrace(threads, NOW))).toEqual(["worker", "today"]);
   });
 });
 
 describe("listTracerThreads", () => {
-  it("gives the lead its whole project and a tracer under it only what it started", () => {
+  it("gives a tracer only what it started, however deep", () => {
     const lead = shell("lead");
     const epic = shell("epic");
     const worker = shell("worker");
     const review = shell("review");
     const input = {
-      leadKey: threadShellKey(lead),
       projectThreads: [lead, epic, worker, review, shell("other")],
       launchers: {
+        [threadShellKey(epic)]: threadShellKey(lead),
         [threadShellKey(worker)]: threadShellKey(epic),
         [threadShellKey(review)]: threadShellKey(worker),
       },
@@ -85,7 +82,6 @@ describe("listTracerThreads", () => {
       "epic",
       "worker",
       "review",
-      "other",
     ]);
     expect(keys(listTracerThreads({ ...input, tracerKey: threadShellKey(epic) }))).toEqual([
       "worker",

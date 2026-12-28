@@ -3,6 +3,7 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useEffect } from "react";
@@ -10,8 +11,7 @@ import { useEffect } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useAtomCommand } from "../../state/use-atom-command";
-
-type Launchers = Readonly<Record<string, string | null>>;
+import { launcherKeys, type Launchers } from "./captainFolders";
 
 const NO_LAUNCHERS: Launchers = {};
 const LAUNCHERS_SCHEMA = Schema.Record(Schema.String, Schema.NullOr(Schema.String));
@@ -21,12 +21,26 @@ const MAX_REMEMBERED = 1_000;
 const queued = new Set<string>();
 let queue: Promise<unknown> = Promise.resolve();
 
+interface LaunchedThread {
+  readonly environmentId: EnvironmentId;
+  readonly id: ThreadId;
+  readonly source?: Pick<EnvironmentThreadShell["source"], "createdBy">;
+}
+
+/** A thread the user or a schedule started has no launcher, so it needs no read. */
+export const mayHaveLauncher = ({ source }: Pick<LaunchedThread, "source">) =>
+  source === undefined || source.createdBy === "agent";
+
+const launchedKey = (thread: LaunchedThread) =>
+  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+
 /**
- * The key of the thread that launched each of these, or null when none did. Shell rows do not say,
- * so each thread's detail is read once and the answer, which never changes, is remembered.
+ * The key of the thread that launched each of these and each thread above them, or null when none
+ * did. Shell rows do not say, so each thread's detail is read once and the answer, which never
+ * changes, is remembered.
  */
 export function useThreadLaunchers(
-  threads: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly id: ThreadId }>,
+  threads: readonly LaunchedThread[],
   connectedEnvironmentIds: readonly EnvironmentId[],
 ): Launchers {
   const [launchers, setLaunchers] = useLocalStorage(
@@ -38,10 +52,19 @@ export function useThreadLaunchers(
     reportFailure: false,
     reportDefect: false,
   });
-  const unknown = threads
-    .filter((thread) => connectedEnvironmentIds.includes(thread.environmentId))
-    .map((thread) => scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)))
-    .filter((key) => launchers[key] === undefined)
+  const unlaunched = new Set(threads.filter((thread) => !mayHaveLauncher(thread)).map(launchedKey));
+  const unknown = [
+    ...new Set(threads.map(launchedKey).flatMap((key) => [key, ...launcherKeys(key, launchers)])),
+  ]
+    .filter((key) => {
+      const ref = parseScopedThreadKey(key);
+      return (
+        launchers[key] === undefined &&
+        !unlaunched.has(key) &&
+        ref !== null &&
+        connectedEnvironmentIds.includes(ref.environmentId)
+      );
+    })
     .toSorted()
     .join("\n");
 
