@@ -11,6 +11,7 @@ const step = (ordinal: number): ActivityStep => ({
   ordinal,
   label: `Step ${ordinal}`,
   command: null,
+  mark: "work",
 });
 
 function Probe({ running }: { running: ActivityStep | null }) {

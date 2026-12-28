@@ -7,6 +7,8 @@ import { type M, msg } from "gt-react";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { projectedWorkEntry, workLogEntryIsToolLike } from "../../session-logic";
+import { activityMarkKind, type ActivityMarkKind } from "./ActivityMark";
+import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 import { stepLabel } from "./turnDetailAnnouncement";
 
 export interface ActivityStep {
@@ -16,6 +18,7 @@ export interface ActivityStep {
   /** Null while the agent waits on a subagent, which the pill words itself. */
   readonly label: string | null;
   readonly command: string | null;
+  readonly mark: ActivityMarkKind;
 }
 
 /** Long enough to read a step before the next one replaces it. */
@@ -34,10 +37,17 @@ export function runningStep(
     const row = items[index]!;
     const { item } = row;
     if (item.runId !== runId || item.status !== "running") continue;
-    const step = { id: item.id, runId, ordinal: item.ordinal, command: null };
+    const step = {
+      id: item.id,
+      runId,
+      ordinal: item.ordinal,
+      command: null,
+      mark: "work" as const,
+    };
     if (item.type === "subagent") return { ...step, label: null };
-    if (item.type === "reasoning") return { ...step, label: m(msg("Thinking")) };
-    if (item.type === "assistant_message") return { ...step, label: m(msg("Writing")) };
+    if (item.type === "reasoning") return { ...step, label: m(msg("Thinking")), mark: "think" };
+    if (item.type === "assistant_message")
+      return { ...step, label: m(msg("Writing")), mark: "edit" };
     // A task list updates in an instant and has its own line in the panel.
     if (
       item.type === "todo_list" ||
@@ -55,6 +65,7 @@ export function runningStep(
     return {
       ...step,
       label,
+      mark: activityMarkKind(workEntryIconName(entry, m)),
       command: item.type === "command_execution" ? commandDisplayText(item.input) : null,
     };
   }
@@ -77,7 +88,9 @@ export function useSettledStep(
     same &&
     running &&
     shown &&
-    (running.label !== shown.label || running.command !== shown.command)
+    (running.label !== shown.label ||
+      running.command !== shown.command ||
+      running.mark !== shown.mark)
   ) {
     setState({ ...state, step: running });
   }
