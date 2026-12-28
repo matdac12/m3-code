@@ -36,8 +36,8 @@ export function WorkMapRow(props: {
   readonly card: WorkCard;
   readonly section: WorkSection;
   readonly git: WorkGit | undefined;
-  /** The branch in the project's main checkout, which goes without saying. */
-  readonly mainBranch: string | null;
+  /** It merges into the project's main checkout, which goes without saying. */
+  readonly intoMain: boolean;
   readonly nowMs: number;
   readonly triggerFor: (thread: EnvironmentThreadShell) => WorkerTrigger;
   /** Set for a thread with workers under it: how those stand. */
@@ -126,7 +126,7 @@ export function WorkMapRow(props: {
           section={section}
           worker={worker}
           git={props.git}
-          mainBranch={props.mainBranch}
+          intoMain={props.intoMain}
           nowMs={nowMs}
           triggerFor={props.triggerFor}
         />

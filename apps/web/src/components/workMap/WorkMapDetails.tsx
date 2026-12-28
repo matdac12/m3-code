@@ -88,7 +88,7 @@ export function WorkMapDetails(props: {
   readonly section: WorkSection;
   readonly worker: ReturnType<typeof useWorker>;
   readonly git: WorkGit | undefined;
-  readonly mainBranch: string | null;
+  readonly intoMain: boolean;
   readonly nowMs: number;
   readonly triggerFor: (thread: Shell) => WorkerTrigger;
 }) {
@@ -138,9 +138,7 @@ export function WorkMapDetails(props: {
         </ul>
       )}
       <footer className="flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
-        {git === null ? null : (
-          <GitLine git={git} working={working} mainBranch={props.mainBranch} />
-        )}
+        {git === null ? null : <GitLine git={git} working={working} intoMain={props.intoMain} />}
         <span className="-my-1 ms-auto flex items-center">
           {git !== null && (git.files.length > 0 || git.commits > 0) ? (
             <ChangesButton thread={thread} target={git.target} />
@@ -379,7 +377,7 @@ function ActivityLegend() {
 function GitLine(props: {
   readonly git: WorkGitFacts;
   readonly working: boolean;
-  readonly mainBranch: string | null;
+  readonly intoMain: boolean;
 }) {
   const { git } = props;
   const gt = useGT();
@@ -417,7 +415,7 @@ function GitLine(props: {
           <T>Uncommitted changes</T>
         </span>
       ) : null}
-      {git.target === props.mainBranch ? null : (
+      {props.intoMain ? null : (
         <span className="min-w-0 truncate">
           <T context="the branch an agent's work will be merged into">
             into <Var>{git.target}</Var>

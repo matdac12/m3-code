@@ -1,8 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { part, plural, T, useGT, Var } from "gt-react";
 import { useState, type ReactNode } from "react";
@@ -17,8 +18,10 @@ import { useDelegatedUnderParent, useQuietThreadShells } from "~/state/entities"
 import { useConnectedEnvironmentIds } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
 import { vcsEnvironment } from "~/state/vcs";
+import { textDirection } from "~/textDirection";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { PageEmptyState } from "../PageEmptyState";
+import { ProjectFavicon } from "../ProjectFavicon";
 import { groupSidebarThreadsByProject, listsOwnSidebarRow } from "../Sidebar.logic";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { mayHaveLauncher, useThreadLaunchers } from "../sidebar/useThreadLaunchers";
@@ -32,7 +35,7 @@ import {
   buildWorkCards,
   findFileClashes,
   listTracerThreads,
-  supervisingTracer,
+  mergeCheckout,
   threadShellKey,
   threadsToTrace,
   type FileClash,
@@ -42,7 +45,6 @@ import {
 } from "./workMap";
 import { workGitAtom, type WorkTree } from "./workMapGit";
 
-const NO_THREADS: readonly EnvironmentThreadShell[] = [];
 const FOLDED_ROWS = 5;
 
 const SECTIONS: readonly WorkSection[] = [
@@ -63,49 +65,59 @@ const SECTIONS: readonly WorkSection[] = [
 export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const nowMinute = useNowMinute();
   const now = `${nowMinute}:00.000Z`;
-  const { threads: projectThreads, rootOf } = useTracerProject(threadRef);
+  const { threads, folders, projectOf, rootOf } = useProjectThreads(threadRef);
   const connected = useConnectedEnvironmentIds();
-  const traced = threadsToTrace(projectThreads, now);
+  const traced = threadsToTrace(threads, now);
   const launchers = useThreadLaunchers(traced, connected);
   const tracerKey = scopedThreadKey(threadRef);
-  const threadByKey = new Map(projectThreads.map((thread) => [threadShellKey(thread), thread]));
+  const threadByKey = new Map(threads.map((thread) => [threadShellKey(thread), thread]));
   const tracer = threadByKey.get(tracerKey);
-  const { cards, wrappedUp } = buildWorkCards({
-    threads: listTracerThreads({ tracerKey, projectThreads, launchers }),
-    launchers,
-    now,
+  const listed = new Set(listTracerThreads({ tracerKey, threadByKey, launchers, projectOf }));
+  const projects = folders.flatMap(({ group, threads: folderThreads }) => {
+    const work = buildWorkCards({
+      threads: folderThreads.filter((thread) => listed.has(thread)),
+      launchers,
+      now,
+    });
+    const first = work.cards[0]?.thread ?? work.wrappedUp[0];
+    if (first === undefined) return [];
+    const isOwn = tracer !== undefined && projectOf(tracer) === group.projectKey;
+    const lead = isOwn ? tracer : first;
+    return [
+      {
+        ...work,
+        group,
+        isOwn,
+        branches: arrangeWorkCards(work.cards),
+        environmentId: lead.environmentId,
+        root: rootOf(lead),
+      },
+    ];
   });
+  const cards = projects.flatMap((project) => project.cards);
+  const checkoutOf = (card: WorkCard) => mergeCheckout(card, { threadByKey, projectOf, rootOf });
   const trees = cards.flatMap((card): WorkTree[] => {
     const { key, thread, state } = card;
     if (thread.worktreePath === null) return [];
-    const over = supervisingTracer(card, threadByKey);
     return [
       {
         key,
         environmentId: thread.environmentId,
         cwd: thread.worktreePath,
-        base:
-          over === null
-            ? rootOf(thread)
-            : over.environmentId === thread.environmentId
-              ? over.worktreePath
-              : null,
+        base: checkoutOf(card),
         tick: state === "working" ? nowMinute : null,
       },
     ];
   });
   const gitByKey = useAtomValue(workGitAtom(trees));
   const triggerFor = useOpenWorker(threadRef);
-  const root = tracer === undefined ? null : rootOf(tracer);
-  const { data: rootStatus } = useEnvironmentQuery(
-    root === null
-      ? null
-      : vcsEnvironment.status({ environmentId: threadRef.environmentId, input: { cwd: root } }),
-  );
 
-  if (cards.length === 0 && wrappedUp.length === 0) {
+  if (projects.length === 0) {
     const loading = traced.some(
-      (thread) => mayHaveLauncher(thread) && launchers[threadShellKey(thread)] === undefined,
+      (thread) =>
+        mayHaveLauncher(thread) &&
+        connected.includes(thread.environmentId) &&
+        launchers[threadShellKey(thread)] === undefined,
     );
     return (
       <div className="flex h-full items-center px-5 py-12">
@@ -118,10 +130,11 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
     );
   }
 
-  const branches = arrangeWorkCards(cards);
   const ownSection = (card: WorkCard) => workSection(card, gitByKey[card.key]);
   const headSections = new Map(
-    branches.map((branch) => [branch.head, branchSection(branch, ownSection)]),
+    projects.flatMap(({ branches }) =>
+      branches.map((branch) => [branch.head, branchSection(branch, ownSection)] as const),
+    ),
   );
   const sectionOf = (card: WorkCard) => headSections.get(card) ?? ownSection(card);
   const shown = countSections(cards.map(sectionOf));
@@ -132,12 +145,15 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
       card={card}
       section={sectionOf(card)}
       git={gitByKey[card.key]}
-      mainBranch={rootStatus?.refName ?? null}
+      intoMain={checkoutOf(card) === rootOf(card.thread)}
       nowMs={Date.parse(now)}
       triggerFor={triggerFor}
       summary={summary}
     />
   );
+
+  // The map of a tracer that works in its own project only needs no project names.
+  const named = projects.some((project) => !project.isOwn);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -161,75 +177,118 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
             </div>
           </>
         )}
-        {rootStatus?.hasUpstream && rootStatus.refName !== null && rootStatus.aheadCount > 0 ? (
-          <UnpushedNote branch={rootStatus.refName} count={rootStatus.aheadCount} />
-        ) : null}
+        {named
+          ? null
+          : projects.map(({ group, environmentId, root }) => (
+              <UnpushedNote key={group.projectKey} environmentId={environmentId} root={root} />
+            ))}
       </header>
       <ScrollArea scrollFade className="min-h-0 flex-1">
         <div className="flex flex-col gap-3 px-3 pt-2 pb-6">
           {clashes.length > 0 ? <ClashNotice clashes={clashes} /> : null}
-          <ul className="-mx-2 my-0 flex list-none flex-col gap-0.5 p-0">
-            {branches.flatMap(({ head, workers }) =>
-              workers.length === 0
-                ? [renderRow(head)]
-                : [
-                    renderRow(
-                      head,
-                      <SectionCounts sections={countSections(workers.map(sectionOf))} />,
-                    ),
-                    <li key={`${head.key}:workers`} className="ms-3 border-s border-border ps-1">
-                      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                        {workers.map((worker) => renderRow(worker))}
-                      </ul>
-                    </li>,
-                  ],
-            )}
-          </ul>
-          {wrappedUp.length > 0 ? (
-            <section className="flex flex-col gap-2">
-              <h3 className="text-xs font-medium text-muted-foreground">
-                <T>Wrapped up today</T>
-              </h3>
-              <FoldedRows
-                items={wrappedUp}
-                render={(thread) => (
-                  <WorkRow
-                    key={threadShellKey(thread)}
-                    icon={<CheckIcon />}
-                    title={thread.title}
-                    time={<RelativeTimeLabel timestamp={thread.settledAt} />}
-                    trigger={triggerFor(thread)}
-                    quiet
-                  />
+          {projects.map((project) => (
+            <section key={project.group.projectKey} className="flex flex-col gap-3 not-first:mt-2">
+              {named ? (
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <ProjectFavicon
+                      project={project.group}
+                      fallbackProjects={groupIconFallbacks(
+                        project.group.memberProjects,
+                        project.group,
+                      )}
+                      className="size-4 shrink-0"
+                    />
+                    <span
+                      className="min-w-0 truncate"
+                      dir={textDirection(project.group.displayName)}
+                    >
+                      {project.group.displayName}
+                    </span>
+                  </h3>
+                  <UnpushedNote environmentId={project.environmentId} root={project.root} />
+                </div>
+              ) : null}
+              <ul className="-mx-2 my-0 flex list-none flex-col gap-0.5 p-0">
+                {project.branches.flatMap(({ head, workers }) =>
+                  workers.length === 0
+                    ? [renderRow(head)]
+                    : [
+                        renderRow(
+                          head,
+                          <SectionCounts sections={countSections(workers.map(sectionOf))} />,
+                        ),
+                        <li
+                          key={`${head.key}:workers`}
+                          className="ms-3 border-s border-border ps-1"
+                        >
+                          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                            {workers.map((worker) => renderRow(worker))}
+                          </ul>
+                        </li>,
+                      ],
                 )}
-              />
+              </ul>
+              {project.wrappedUp.length > 0 ? (
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-medium text-muted-foreground">
+                    <T>Wrapped up today</T>
+                  </h3>
+                  <FoldedRows
+                    items={project.wrappedUp}
+                    render={(thread) => (
+                      <WorkRow
+                        key={threadShellKey(thread)}
+                        icon={<CheckIcon />}
+                        title={thread.title}
+                        time={<RelativeTimeLabel timestamp={thread.settledAt} />}
+                        trigger={triggerFor(thread)}
+                        quiet
+                      />
+                    )}
+                  />
+                </section>
+              ) : null}
             </section>
-          ) : null}
+          ))}
         </div>
       </ScrollArea>
     </div>
   );
 }
 
-/** The threads of the tracer's project as the sidebar groups it, on every machine. */
-function useTracerProject(threadRef: ScopedThreadRef) {
+/** Every listed thread by project, as the sidebar groups them, the tracer's project first. */
+function useProjectThreads(threadRef: ScopedThreadRef) {
   const groups = useSidebarProjectGroups();
-  const threads = filterVisibleThreadListThreads(useQuietThreadShells(), {
+  const listed = filterVisibleThreadListThreads(useQuietThreadShells(), {
     delegatedUnderParent: useDelegatedUnderParent(),
   }).filter((thread) => thread.archivedAt === null && listsOwnSidebarRow(thread));
-  const folder = groupSidebarThreadsByProject(groups, threads, () => false).find((candidate) =>
-    candidate.threads.some(
+  const holdsTracer = (folder: { readonly threads: readonly EnvironmentThreadShell[] }) =>
+    folder.threads.some(
       (thread) =>
         thread.environmentId === threadRef.environmentId && thread.id === threadRef.threadId,
+    );
+  const folders = groupSidebarThreadsByProject(groups, listed, () => false).toSorted(
+    (left, right) => Number(holdsTracer(right)) - Number(holdsTracer(left)),
+  );
+  const projectByRef = new Map(
+    folders.flatMap(({ group }) =>
+      group.memberProjects.map(
+        (project) =>
+          [
+            `${project.environmentId}:${project.id}`,
+            { key: group.projectKey, root: project.workspaceRoot },
+          ] as const,
+      ),
     ),
   );
+  const projectFor = (thread: EnvironmentThreadShell) =>
+    projectByRef.get(`${thread.environmentId}:${thread.projectId}`);
   return {
-    threads: folder?.threads ?? NO_THREADS,
-    rootOf: (thread: EnvironmentThreadShell) =>
-      folder?.group.memberProjects.find(
-        (project) =>
-          project.environmentId === thread.environmentId && project.id === thread.projectId,
-      )?.workspaceRoot ?? null,
+    threads: folders.flatMap((folder) => folder.threads),
+    folders,
+    projectOf: (thread: EnvironmentThreadShell) => projectFor(thread)?.key,
+    rootOf: (thread: EnvironmentThreadShell) => projectFor(thread)?.root ?? null,
   };
 }
 
@@ -323,8 +382,18 @@ function FoldedRows<Item>(props: {
   );
 }
 
-function UnpushedNote({ branch, count }: { readonly branch: string; readonly count: number }) {
+/** What the project's main checkout holds that its remote does not. */
+function UnpushedNote(props: {
+  readonly environmentId: EnvironmentId;
+  readonly root: string | null;
+}) {
   const gt = useGT();
+  const { environmentId, root } = props;
+  const { data: status } = useEnvironmentQuery(
+    root === null ? null : vcsEnvironment.status({ environmentId, input: { cwd: root } }),
+  );
+  if (!status?.hasUpstream || status.refName === null || status.aheadCount === 0) return null;
+  const { refName: branch, aheadCount: count } = status;
   return (
     <p className="text-xs text-muted-foreground">
       {gt`${plural(

@@ -9,6 +9,7 @@ import {
   buildWorkCards,
   findFileClashes,
   listTracerThreads,
+  mergeCheckout,
   supervisingTracer,
   threadShellKey,
   threadsToTrace,
@@ -65,27 +66,42 @@ describe("threadsToTrace", () => {
 });
 
 describe("listTracerThreads", () => {
-  it("gives a tracer only what it started, however deep", () => {
+  it("gives a tracer what it started in any project, but not what a tracer elsewhere did", () => {
+    const florist = { projectId: ProjectId.make("florist") };
     const lead = shell("lead");
-    const epic = shell("epic");
+    const epic = shell("epic", { title: "TRACER epic" });
     const worker = shell("worker");
-    const review = shell("review");
+    const review = shell("review", florist);
+    const far = shell("far", { title: "TRACER far", ...florist });
+    const farWorker = shell("far-worker", florist);
     const input = {
-      projectThreads: [lead, epic, worker, review, shell("other")],
+      threadByKey: new Map(
+        [lead, epic, worker, review, far, farWorker, shell("other")].map((thread) => [
+          threadShellKey(thread),
+          thread,
+        ]),
+      ),
+      projectOf: (thread: EnvironmentThreadShell) => thread.projectId,
       launchers: {
         [threadShellKey(epic)]: threadShellKey(lead),
         [threadShellKey(worker)]: threadShellKey(epic),
         [threadShellKey(review)]: threadShellKey(worker),
+        [threadShellKey(far)]: threadShellKey(lead),
+        [threadShellKey(farWorker)]: threadShellKey(far),
       },
     };
     expect(keys(listTracerThreads({ ...input, tracerKey: threadShellKey(lead) }))).toEqual([
       "epic",
       "worker",
       "review",
+      "far",
     ]);
     expect(keys(listTracerThreads({ ...input, tracerKey: threadShellKey(epic) }))).toEqual([
       "worker",
       "review",
+    ]);
+    expect(keys(listTracerThreads({ ...input, tracerKey: threadShellKey(far) }))).toEqual([
+      "far-worker",
     ]);
   });
 });
@@ -293,6 +309,34 @@ describe("supervisingTracer", () => {
       "epic",
       "epic",
     ]);
+  });
+});
+
+describe("mergeCheckout", () => {
+  it("compares a worker with its own project on its own machine, not with the tracer's", () => {
+    const tracer = shell("tracer", { title: "TRACER" });
+    const remote = { environmentId: EnvironmentId.make("remote") };
+    const threads = [
+      tracer,
+      shell("near"),
+      shell("far", { ...remote, projectId: ProjectId.make("florist") }),
+      shell("same-repo", remote),
+    ];
+    const { cards } = buildWorkCards({
+      threads: threads.slice(1),
+      launchers: Object.fromEntries(
+        threads.slice(1).map((thread) => [threadShellKey(thread), threadShellKey(tracer)]),
+      ),
+      now: NOW,
+    });
+    const checkouts = cards.map((card) =>
+      mergeCheckout(card, {
+        threadByKey: new Map(threads.map((thread) => [threadShellKey(thread), thread])),
+        projectOf: (thread) => thread.projectId,
+        rootOf: (thread) => `/${thread.environmentId}/${thread.projectId}`,
+      }),
+    );
+    expect(checkouts).toEqual(["/work/tracer", "/remote/florist", null]);
   });
 });
 

@@ -68,24 +68,38 @@ const STATE_URGENCY: Record<WorkState, number> = {
   idle: 4,
 };
 
-/** The threads of the project that this tracer launched, or that a thread below it did. */
+/**
+ * The threads this tracer launched, or that a thread below it did, in any project. What a tracer
+ * of another project launched stays on that tracer's own map.
+ */
 export function listTracerThreads(input: {
   readonly tracerKey: string;
-  readonly projectThreads: readonly Shell[];
+  readonly threadByKey: ReadonlyMap<string, Shell>;
   readonly launchers: Launchers;
+  readonly projectOf: (thread: Shell) => string | undefined;
 }): readonly Shell[] {
-  const { tracerKey, projectThreads, launchers } = input;
-  return projectThreads.filter((thread) =>
-    launcherKeys(threadShellKey(thread), launchers).includes(tracerKey),
-  );
+  const { tracerKey, threadByKey, launchers, projectOf } = input;
+  const tracer = threadByKey.get(tracerKey);
+  if (tracer === undefined) return [];
+  const leadsElsewhere = (key: string) => {
+    const thread = threadByKey.get(key);
+    return (
+      thread !== undefined && isCaptainThread(thread) && projectOf(thread) !== projectOf(tracer)
+    );
+  };
+  return [...threadByKey].flatMap(([key, thread]) => {
+    const above = launcherKeys(key, launchers);
+    const depth = above.indexOf(tracerKey);
+    return depth === -1 || above.slice(0, depth).some(leadsElsewhere) ? [] : [thread];
+  });
 }
 
 /**
  * The threads whose launcher the map needs: open ones and today's finished ones. Each launcher
- * costs a read of the thread, and a project can hold hundreds of old ones.
+ * costs a read of the thread, and there can be hundreds of old ones.
  */
-export function threadsToTrace(projectThreads: readonly Shell[], now: string): readonly Shell[] {
-  return projectThreads.filter(
+export function threadsToTrace(threads: readonly Shell[], now: string): readonly Shell[] {
+  return threads.filter(
     (thread) => thread.settledOverride !== "settled" || settledToday(thread, now),
   );
 }
@@ -327,6 +341,23 @@ export function supervisingTracer(
     }
   }
   return null;
+}
+
+/** The checkout a worker's branch merges into, or null when that is on another machine. */
+export function mergeCheckout(
+  card: WorkCard,
+  options: {
+    readonly threadByKey: ReadonlyMap<string, Shell>;
+    readonly projectOf: (thread: Shell) => string | undefined;
+    /** The main checkout of the thread's project, on the thread's machine. */
+    readonly rootOf: (thread: Shell) => string | null;
+  },
+): string | null {
+  const { threadByKey, projectOf, rootOf } = options;
+  const over = supervisingTracer(card, threadByKey);
+  // A tracer of another project has a checkout of another repository.
+  if (over === null || projectOf(over) !== projectOf(card.thread)) return rootOf(card.thread);
+  return over.environmentId === card.thread.environmentId ? over.worktreePath : null;
 }
 
 // Merges regenerate lockfiles, so two workers touching one is no surprise.
