@@ -68,7 +68,6 @@ import {
   parseScopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-  scopedProjectKey,
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import {
@@ -657,7 +656,7 @@ function useSidebarThreads(input: {
     NO_FOLDED_CAPTAINS,
     FOLDED_CAPTAINS_SCHEMA,
   );
-  // A branch under the project's tracer starts folded, so this lists the opened ones.
+  // A branch under a lead starts folded, so this lists the opened ones.
   const [openedBranches, setOpenedBranches] = useLocalStorage(
     "captain:sidebar:opened",
     NO_FOLDED_CAPTAINS,
@@ -803,13 +802,20 @@ function useSidebarThreads(input: {
   const settledFixed =
     settledCount === 1 && holdsOnlyRouteThread(settledThreads, shelfRouteThreadKey);
   const settledShelfExpanded = settledShelfOpen || settledFixed;
-  const folderThreads =
+  const cloudLists = useCloudWorkers(folderGroups !== null);
+  const folders =
     folderGroups === null
-      ? EMPTY_THREADS
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).flatMap(
-          (folder) => folder.threads,
+      ? null
+      : groupSidebarThreadsByProject(
+          folderGroups,
+          activeThreads,
+          (group) =>
+            keepEmpty(group) || cloudLists.some((list) => isFromFolderProject(list, group)),
         );
-  const launchers = useThreadLaunchers(folderThreads, connectedEnvironmentIds);
+  const launchers = useThreadLaunchers(
+    folders?.flatMap((folder) => folder.threads) ?? EMPTY_THREADS,
+    connectedEnvironmentIds,
+  );
   const statusOf = (thread: EnvironmentThreadShell) =>
     resolveSidebarThreadStatus(
       thread,
@@ -820,24 +826,20 @@ function useSidebarThreads(input: {
   const rankOf = (thread: EnvironmentThreadShell) =>
     captainMemberRank(statusOf(thread)?.icon ?? null);
   const isRoute = (thread: EnvironmentThreadShell) => threadShellKey(thread) === routeRowThreadKey;
-  // A thread lists under the tracer that launched it, so it leaves its own project's folder.
-  const launchTree = arrangeLaunches(folderThreads, {
-    keyOf: threadShellKey,
-    rankOf,
-    launchers,
-    // Before the first machine connects, the cached tree stays whole.
-    canLead: (launcher) =>
-      connectedEnvironmentIds.length === 0 ||
-      connectedEnvironmentIds.includes(launcher.environmentId),
-  });
-  const cloudWorkers = placeCloudWorkers(
-    useCloudWorkers(folderGroups !== null),
-    launchTree.branchesOf,
-  );
   const projectFolders =
-    folderGroups === null
+    folders === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, launchTree.tops, keepEmpty).map((folder) => {
+      : folders.map((folder) => {
+          // Built per folder, so no thread leaves its own project.
+          const { tops, branchesOf } = arrangeLaunches(folder.threads, {
+            keyOf: threadShellKey,
+            rankOf,
+            launchers,
+          });
+          const cloudWorkers = placeCloudWorkers(
+            cloudLists.filter((list) => isFromFolderProject(list, folder.group)),
+            branchesOf,
+          );
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -847,8 +849,8 @@ function useSidebarThreads(input: {
           const captainRows = new Map<string, FolderCaptainRow>();
           // By the key of the row they list below.
           const cloudWorkersBelow = new Map<string, readonly CloudWorker[]>();
-          const led = folder.threads.flatMap((lead) => {
-            const branches = launchTree.branchesOf.get(lead);
+          const led = tops.flatMap((lead) => {
+            const branches = branchesOf.get(lead);
             if (branches === undefined) return [];
             const leadKey = threadShellKey(lead);
             const folded = foldedCaptains.includes(leadKey);
@@ -873,7 +875,7 @@ function useSidebarThreads(input: {
               const all = [lead, ...members];
               return [{ threads: all.filter(isRoute), more: all.filter((one) => !isRoute(one)) }];
             }
-            // With the tracer closed, only the open thread lists, and it opens nothing.
+            // With the lead closed, only the open thread lists, and it opens nothing.
             for (const { head, workers } of folded ? [] : branches) {
               if (workers.length === 0) continue;
               const open = isOpen(head);
@@ -902,7 +904,7 @@ function useSidebarThreads(input: {
             return [{ threads: [lead, ...rows.map(({ thread }) => thread)], more: preview.more }];
           });
           const ledHidden = led.flatMap(({ more }) => more);
-          const own = folder.threads.filter((thread) => !launchTree.branchesOf.has(thread));
+          const own = tops.filter((thread) => !branchesOf.has(thread));
           // A closed folder previews nothing; either way the open thread stays listed.
           const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT;
           const tail = own.slice(previewCount);
@@ -913,11 +915,7 @@ function useSidebarThreads(input: {
             captains,
             captainRows,
             cloudWorkersBelow,
-            cloudWorkers: collapsed
-              ? NO_WORKERS
-              : folder.group.memberProjectRefs.flatMap(
-                  (ref) => cloudWorkers.get(scopedProjectKey(ref)) ?? NO_WORKERS,
-                ),
+            cloudWorkers: collapsed ? NO_WORKERS : (cloudWorkers.get(null) ?? NO_WORKERS),
             threads: [
               ...led.flatMap((one) => one.threads),
               ...(showAll
@@ -4353,7 +4351,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       folderRow?: string,
                       captain?: FolderCaptain,
                       captainRow?: FolderCaptainRow,
-                      showsProject = false,
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -4395,7 +4392,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           captainDepth={captainRow?.depth}
                           captainOuterRail={captainRow?.outerRail}
-                          showsProject={showsProject}
                           lastInGroup={
                             captainRow?.last ??
                             (outline?.collapsed === true || outline?.members.at(-1) === thread)
@@ -4634,7 +4630,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 folderRow,
                                 folder.captains.get(threadShellKey(thread)),
                                 folder.captainRows.get(threadShellKey(thread)),
-                                !isFromFolderProject(thread, folder.group),
                               ),
                             );
                             const cloud = folder.cloudWorkersBelow.get(threadShellKey(thread));

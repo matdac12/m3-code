@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { TopStatusIconName } from "./TopStatusIcon";
 
-/** Captain cards: in project folders, a thread titled "TRACER…" lists the threads it launched. */
+/** A captain is a thread titled "TRACER…". It lists first in its project folder. */
 export function isCaptainThread(thread: { readonly title: string }): boolean {
   return /^\s*tracer\b/i.test(thread.title);
 }
@@ -44,10 +44,10 @@ interface ProjectFolder {
   readonly memberProjectRefs: readonly ProjectRef[];
 }
 
-/** False for a thread that lists in this folder only because a captain here launched it. */
-export const isFromFolderProject = (thread: ProjectRef, folder: ProjectFolder) =>
+/** One folder can hold the same repository on two machines. */
+export const isFromFolderProject = (item: ProjectRef, folder: ProjectFolder) =>
   folder.memberProjectRefs.some(
-    (ref) => ref.environmentId === thread.environmentId && ref.projectId === thread.projectId,
+    (ref) => ref.environmentId === item.environmentId && ref.projectId === item.projectId,
   );
 
 /** Rows that need the user, then new results, then busy rows, then the rest. */
@@ -83,16 +83,16 @@ export function launcherKeys(key: string, launchers: Launchers): readonly string
   return keys;
 }
 
-/** A thread under the captain, with the listed threads it launched itself. */
+/** A thread under the one that leads it, with the listed threads it launched itself. */
 export interface CaptainBranch<T> {
   readonly head: T;
   readonly workers: readonly T[];
 }
 
 /**
- * Hangs each thread under the captain that launched it, or that launched a thread above it, in
- * whatever project that is. Two levels at most, so deeper launches join the second. The rest stay
- * at the top: the captains nobody listed launched, then the other threads in their own order.
+ * Hangs each thread of one project folder under the thread there that launched it. Two levels at
+ * most, so deeper launches join the second. The rest stay at the top: captains first, then the
+ * other threads in their own order.
  */
 export function arrangeLaunches<T extends CaptainOrder>(
   threads: readonly T[],
@@ -100,33 +100,31 @@ export function arrangeLaunches<T extends CaptainOrder>(
     readonly keyOf: (thread: T) => string;
     readonly rankOf: (thread: T) => number;
     readonly launchers: Launchers;
-    /** False while the launcher's machine is not connected. */
-    readonly canLead: (launcher: T) => boolean;
   },
 ): {
   readonly tops: readonly T[];
-  /** What hangs under each captain at the top. */
+  /** What hangs under each captain at the top, and under each other thread there that leads any. */
   readonly branchesOf: ReadonlyMap<T, ReadonlyArray<CaptainBranch<T>>>;
 } {
-  const { keyOf, rankOf, launchers, canLead } = options;
+  const { keyOf, rankOf, launchers } = options;
   const threadByKey = new Map(threads.map((thread) => [keyOf(thread), thread]));
-  /** The nearest listed thread above, past the settled and archived ones in between. */
+  /** The nearest thread above in this folder, past those settled or in other projects. */
   const aboveOf = (thread: T): T | undefined => {
     // A pin puts a captain at the top, whoever launched it.
     if (isCaptainThread(thread) && thread.pinnedAt != null) return undefined;
     return launcherKeys(keyOf(thread), launchers)
       .map((key) => threadByKey.get(key))
-      .find((above) => above !== undefined && canLead(above));
+      .find((above) => above !== undefined);
   };
   const placeOf = (thread: T): { readonly lead: T; readonly head: T } | null => {
     const seen = new Set([thread]);
     let place: { readonly lead: T; readonly head: T } | null = null;
     let below = thread;
     for (let above = aboveOf(thread); above !== undefined; above = aboveOf(above)) {
-      // A loop has no top, so its threads stay in their projects instead of vanishing.
+      // A loop has no top, so its threads stand on their own instead of vanishing.
       if (seen.has(above)) return null;
       seen.add(above);
-      if (isCaptainThread(above)) place = { lead: above, head: below };
+      place = { lead: above, head: below };
       below = above;
     }
     return place;
@@ -138,41 +136,46 @@ export function arrangeLaunches<T extends CaptainOrder>(
   const branchRank = ({ head, workers }: CaptainBranch<T>) =>
     workers.some((thread) => rankOf(thread) === 0) ? 0 : rankOf(head);
   const tops = threads.filter((thread) => places.get(thread) === null);
-  const captains = tops.filter(isCaptainThread).toSorted(byLead);
+  const leads = new Set(members.map((thread) => places.get(thread)?.lead));
   return {
-    tops: [...captains, ...tops.filter((thread) => !isCaptainThread(thread))],
+    tops: [
+      ...tops.filter(isCaptainThread).toSorted(byLead),
+      ...tops.filter((thread) => !isCaptainThread(thread)),
+    ],
     branchesOf: new Map(
-      captains.map((captain) => [
-        captain,
-        members
-          .filter((thread) => {
-            const place = places.get(thread);
-            return place?.lead === captain && place.head === thread;
-          })
-          .map((head) => ({
-            head,
-            workers: members.filter(
-              (thread) => thread !== head && places.get(thread)?.head === head,
-            ),
-          }))
-          .toSorted((left, right) => branchRank(left) - branchRank(right)),
-      ]),
+      tops
+        .filter((thread) => isCaptainThread(thread) || leads.has(thread))
+        .map((lead) => [
+          lead,
+          members
+            .filter((thread) => {
+              const place = places.get(thread);
+              return place?.lead === lead && place.head === thread;
+            })
+            .map((head) => ({
+              head,
+              workers: members.filter(
+                (thread) => thread !== head && places.get(thread)?.head === head,
+              ),
+            }))
+            .toSorted((left, right) => branchRank(left) - branchRank(right)),
+        ]),
     ),
   };
 }
 
 export interface CaptainFolderRow<T> {
   readonly thread: T;
-  /** 1 hangs off the captain, 2 off a thread under it. */
+  /** 1 hangs off the lead, 2 off a thread under it. */
   readonly depth: 1 | 2;
   /** Ends its own connector line. */
   readonly last: boolean;
-  /** Second level: the captain's line goes on past this row to the next branch. */
+  /** Second level: the lead's line goes on past this row to the next branch. */
   readonly outerRail: boolean;
 }
 
 /**
- * The rows listed under a captain. A folded branch still lists the workers that need the user, and
+ * The rows listed under a lead. A folded branch still lists the workers that need the user, and
  * the open thread is always listed.
  */
 export function listCaptainRows<T>(
@@ -184,7 +187,7 @@ export function listCaptainRows<T>(
     readonly isOpen: (head: T) => boolean;
     readonly isRoute: (thread: T) => boolean;
     readonly needsUser: (thread: T) => boolean;
-    /** More hangs off the captain below these rows, so its line goes on past the last one. */
+    /** More hangs off the lead below these rows, so its line goes on past the last one. */
     readonly continues?: boolean;
   },
 ): { readonly rows: ReadonlyArray<CaptainFolderRow<T>>; readonly more: readonly T[] } {

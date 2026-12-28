@@ -21,13 +21,11 @@ const thread = (title: string, icon: string | null = null, createdAt = "2026-12-
 const arrange = (
   threads: ReturnType<typeof thread>[],
   launchers: Readonly<Record<string, string>> = {},
-  away: readonly string[] = [],
 ) =>
   arrangeLaunches(threads, {
     keyOf: (row) => row.title,
     rankOf: (row) => captainMemberRank(row.icon),
     launchers,
-    canLead: (launcher) => !away.includes(launcher.title),
   });
 /** Each thread at the top, with the branches under it. */
 const tree = ({ tops, branchesOf }: ReturnType<typeof arrange>) =>
@@ -61,25 +59,25 @@ describe("captain folders", () => {
     ]);
   });
 
-  it("hangs a thread only under the tracer that launched it, in any project", () => {
+  it("hangs a thread under the thread of its folder that launched it, tracers first", () => {
     const threads = [
       thread("mine"),
       thread("TRACER B"),
-      { ...thread("abroad"), projectId: "cafe" },
+      thread("from elsewhere"),
       thread("TRACER A", null, "2026-12-24T08:00:00Z"),
       thread("near"),
       thread("child of mine"),
     ];
     const launchers = {
-      ...launchedBy("TRACER A", "abroad"),
+      ...launchedBy("TRACER of another project", "from elsewhere"),
       ...launchedBy("TRACER B", "near"),
       ...launchedBy("mine", "child of mine"),
     };
     expect(tree(arrange(threads, launchers))).toEqual([
-      ["TRACER A", "abroad"],
+      ["TRACER A"],
       ["TRACER B", "near"],
-      ["mine"],
-      ["child of mine"],
+      ["mine", "child of mine"],
+      ["from elsewhere"],
     ]);
   });
 
@@ -105,16 +103,11 @@ describe("captain folders", () => {
     ]);
   });
 
-  it("lists every thread once when a launcher is gone, away or unknown", () => {
+  it("lists every thread once when a launcher is not in the folder", () => {
     const threads = ["TRACER", "epic", "ticket", "orphan"].map((title) => thread(title));
+    // The nearest launcher in the folder takes over from one that is settled or elsewhere.
     const launchers = { epic: "TRACER", ticket: "settled", settled: "epic", orphan: "archived" };
-    // The nearest listed launcher takes over from a settled one.
     expect(tree(arrange(threads, launchers))).toEqual([["TRACER", "epic > ticket"], ["orphan"]]);
-    expect(tree(arrange(threads, launchers, ["epic"]))).toEqual([
-      ["TRACER", "epic", "ticket"],
-      ["orphan"],
-    ]);
-    expect(tree(arrange(threads, launchers, ["TRACER"])).flat()).toHaveLength(4);
     const loop = { TRACER: "epic", epic: "TRACER", ticket: "epic" };
     expect(tree(arrange(threads, loop)).flat().toSorted()).toEqual(
       ["TRACER", "epic", "orphan", "ticket"].toSorted(),

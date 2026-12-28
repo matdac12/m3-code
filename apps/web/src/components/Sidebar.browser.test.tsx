@@ -65,6 +65,7 @@ import Sidebar from "./Sidebar";
 import { SidebarChromeFooter } from "./sidebar/SidebarChrome";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
+import { useCloudWorkers } from "./sidebar/useCloudWorkers";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
 
@@ -82,6 +83,7 @@ vi.mock("./sidebar/SidebarThreadRow", { spy: true });
 vi.mock("../state/session", { spy: true });
 vi.mock("../state/use-orchestration-command", { spy: true });
 vi.mock("../localApi", { spy: true });
+vi.mock("./sidebar/useCloudWorkers", { spy: true });
 vi.mock("../state/terminalSessions", { spy: true });
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
@@ -168,7 +170,7 @@ describe("sidebar header new thread", () => {
 });
 
 describe("sidebar captain cards", () => {
-  it("lists a pinned tracer once, above the threads it launched in any project, and folds them", async () => {
+  it("keeps every thread and cloud worker in its project, under the thread there that launched it", async () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
@@ -180,14 +182,15 @@ describe("sidebar captain cards", () => {
       JSON.stringify({
         "local:thread-1": "local:thread-3",
         "local:thread-2": "local:thread-3",
-        "local:thread-5": "local:thread-2",
-        "local:thread-6": "local:thread-2",
+        "local:thread-5": "local:thread-1",
+        "local:thread-7": "local:thread-3",
       }),
     );
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
     const bakery = project("bakery");
-    const other = project("other");
-    vi.mocked(useProjects).mockReturnValue([bakery, other]);
+    const cafe = project("cafe");
+    const docs = project("docs");
+    vi.mocked(useProjects).mockReturnValue([bakery, cafe, docs]);
     const shell = (projectId: ProjectId, index: number, title: string, pinned = false) => ({
       ...threadShell(projectId, index),
       title,
@@ -195,12 +198,23 @@ describe("sidebar captain cards", () => {
     });
     vi.mocked(useQuietThreadShells).mockReturnValue([
       shell(bakery.id, 1, "Worker one"),
-      shell(other.id, 2, "Worker two"),
-      shell(bakery.id, 3, "TRACER", true),
-      shell(other.id, 4, "Plain thread"),
-      shell(bakery.id, 5, "Nested one"),
-      shell(bakery.id, 6, "Nested two"),
+      shell(cafe.id, 2, "Worker two"),
+      shell(bakery.id, 3, "TRACER main", true),
+      shell(bakery.id, 4, "Plain thread"),
+      shell(bakery.id, 5, "Nested worker"),
+      shell(cafe.id, 7, "TRACER cafe"),
     ]);
+    const cloudWorkers = ({ environmentId, id }: Project, title: string, tracer: string) => ({
+      environmentId,
+      projectId: id,
+      tracer,
+      workers: [{ id: title, title, status: "running" as const, summary: null, url: null }],
+    });
+    vi.mocked(useCloudWorkers).mockReturnValue([
+      cloudWorkers(cafe, "Menu prices", "thread-7"),
+      cloudWorkers(docs, "Fix links", "thread-3"),
+    ]);
+    stack.defer(() => vi.mocked(useCloudWorkers).mockReset());
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     vi.mocked(useHandleNewThread).mockReturnValue({
       activeDraftThread: null,
@@ -213,40 +227,32 @@ describe("sidebar captain cards", () => {
     });
     vi.mocked(useConnectedEnvironmentIds).mockReturnValue([]);
     stack.defer(() => vi.mocked(useConnectedEnvironmentIds).mockReset());
-    const sidebar = () => (
+    await using screen = await render(
       <SidebarProvider>
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-      </SidebarProvider>
+      </SidebarProvider>,
     );
-    await using screen = await render(sidebar());
-    const titles = () =>
-      [...document.querySelectorAll("[data-thread-item]")].map(
+    const rows = () =>
+      [
+        ...document.querySelectorAll(
+          "[data-testid='sidebar-project-folder'], [data-thread-item], [data-testid='sidebar-cloud-workers']",
+        ),
+      ].map(
         (row) =>
-          /TRACER|Worker one|Worker two|Nested one|Nested two|Plain thread/.exec(
+          /TRACER main|TRACER cafe|Worker one|Worker two|Nested worker|Plain thread|Menu prices|Fix links|bakery|cafe|docs/.exec(
             row.textContent ?? "",
           )?.[0],
       );
-    await expect.element(screen.getByText("TRACER")).toBeVisible();
-    expect(titles()[0]).toBe("TRACER");
-    expect(titles().toSorted()).toEqual(["Plain thread", "TRACER", "Worker one", "Worker two"]);
-    expect(titles().at(-1)).toBe("Plain thread");
+    await expect.element(screen.getByText("TRACER main")).toBeVisible();
+    const others = ["cafe", "TRACER cafe", "Menu prices", "Worker two", "docs", "Fix links"];
+    expect(rows()).toEqual(["bakery", "TRACER main", "Worker one", "Plain thread", ...others]);
 
     await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
-    await vi.waitFor(() => expect(titles()).toHaveLength(6));
-    expect(titles()[titles().indexOf("Worker two") + 1]).toMatch(/^Nested/);
-
+    await vi.waitFor(() => expect(rows()[3]).toBe("Nested worker"));
     await userEvent.click(screen.getByRole("button", { name: "Hide threads" }).first());
-    await vi.waitFor(() => expect(titles()).toEqual(["TRACER", "Plain thread"]));
-    await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
-    await vi.waitFor(() => expect(titles()).toHaveLength(6));
-
-    // While only another machine is connected, the workers go back to their own projects.
-    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([EnvironmentId.make("elsewhere")]);
-    await screen.rerender(sidebar());
     await vi.waitFor(() =>
-      expect(document.querySelector("[aria-label='Hide threads']")).toBeNull(),
+      expect(rows()).toEqual(["bakery", "TRACER main", "Plain thread", ...others]),
     );
-    expect(titles()).toHaveLength(6);
   });
 });
 
