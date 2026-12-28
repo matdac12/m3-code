@@ -1,9 +1,12 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
+
+import { stubGlobal } from "../test/render";
 import {
   dismissContextMenu,
   isContextMenuOpen,
   showContextMenuFallback,
 } from "./contextMenuFallback";
+import { createLocalApi } from "./localApi";
 
 const items = [
   { id: "heading", label: "Thread actions", header: true },
@@ -70,4 +73,14 @@ it("activates the focused action with Space or Enter", async () => {
   const second = showContextMenuFallback(items);
   press("Enter");
   await expect(second).resolves.toBe("rename");
+});
+
+// regression: the desktop app dropped its native menu, and every menu on Windows failed silently
+it("opens in the page on Windows, where the desktop app has no menu of its own", async () => {
+  using _fixture = setup();
+  using _bridge = stubGlobal("desktopBridge", { getClientPlatform: () => "win32" });
+  const result = createLocalApi().contextMenu.show(items);
+  await vi.waitFor(() => expect(isContextMenuOpen()).toBe(true));
+  press("Enter");
+  await expect(result).resolves.toBe("rename");
 });
