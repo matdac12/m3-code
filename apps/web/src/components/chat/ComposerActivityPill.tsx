@@ -10,8 +10,6 @@ import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thre
 import { turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
 import { deriveThreadSubagentsOverview } from "@t3tools/client-runtime/state/thread-subagents";
 import { isCompleteTurnItemRow } from "@t3tools/client-runtime/state/threads";
-import { turnItemIsWorkspacePreparation } from "@t3tools/client-runtime/state/turn-item-presentation";
-import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import type { EnvironmentId, RunId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
@@ -61,6 +59,7 @@ import {
   composerThreadRequestLabel,
 } from "./ComposerThreadRequest";
 import { toSubagentElapsedInput } from "./threadSubagentsPanel.logic";
+import { runningStep, useSettledStep } from "./composerActivityStep";
 import { stepLabel } from "./turnDetailAnnouncement";
 import type { ComposerLimitNotice } from "./UsageLimitRecoveryBanner";
 import { ActivitySpinner, measurePill } from "./ComposerActivityPillParts";
@@ -83,17 +82,6 @@ export interface ComposerActivity {
   onAgents: () => void;
   onChanges: (() => void) | undefined;
   scroll: { summary: string | null; onClick: () => void } | null;
-}
-
-// Keyed by turn and label so a new tool burst always starts quietly.
-function SustainedStep({ step, fallback }: { step: string; fallback: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publish only steps that outlast the dwell time
-  useEffect(() => {
-    const timer = window.setTimeout(() => setReady(true), 1500);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return ready ? <span data-activity="step">{step}</span> : fallback;
 }
 
 function ActivityTime({ start, environmentId }: { start: number; environmentId: EnvironmentId }) {
@@ -532,46 +520,19 @@ export function ComposerActivityPill({
       ? toggle.open
       : !faceNotice && (!!questionId || !!cardShown || !!attention || (!!approval && !!card));
   const background = work?.background;
-  const current =
+  const settled = useSettledStep(
     activity?.working && runId
-      ? activity.items.findLast(({ item }) => item.runId === runId && item.status === "running")
-      : null;
-  const command =
-    current?.item.type === "command_execution" &&
-    !turnItemIsWorkspacePreparation(current.item) &&
-    !activity?.compacting
-      ? commandDisplayText(current.item.input)
-      : null;
-  const task = activity?.compacting
-    ? gt`Compacting context`
-    : command
-      ? gt`Working`
-      : current?.item.type === "subagent"
-        ? null
-        : current?.item.type === "reasoning"
-          ? gt`Thinking`
-          : current?.item.type === "assistant_message"
-            ? gt`Writing`
-            : current &&
-                isCompleteTurnItemRow(current) &&
-                !turnItemIsWorkspacePreparation(current.item)
-              ? stepLabel(
-                  projectedWorkEntry(current, m),
-                  activity?.workspaceRoot,
-                  !!activity?.workspaceRoot?.includes("\\"),
-                  m,
-                )
-              : null;
-  // Keep short tool bursts in details. Only promote a step that has stayed put.
+      ? runningStep(activity.items, runId, activity.workspaceRoot, m)
+      : null,
+    runId,
+  );
+  const current = activity?.working && !activity.compacting ? settled : null;
+  const command = current?.command ?? null;
   const step =
-    activity?.working &&
-    !command &&
-    !activity.compacting &&
-    !approval &&
-    !attention &&
-    !question &&
-    !cardShown
-      ? (task ?? (current ? null : activity.startup))
+    activity?.working && !activity.compacting && !approval && !attention && !question && !cardShown
+      ? current
+        ? current.label
+        : activity.startup
       : null;
   // A task list updates in an instant, so its progress stays in the panel between updates.
   const taskList = activity?.working
@@ -673,7 +634,7 @@ export function ComposerActivityPill({
       ? Date.parse(activity.startedAt)
       : null;
   const fallback =
-    runningAgents > 0 && !current ? waitingOnSubagentsLabel(runningAgents, m) : gt`Working`;
+    runningAgents > 0 && !current?.label ? waitingOnSubagentsLabel(runningAgents, m) : gt`Working`;
   const fileLabel =
     totals?.count === 1 ? gt`1 file changed` : gt`${{ count: totals?.count ?? 0 }} files changed`;
   const activityLabel = done
@@ -684,7 +645,7 @@ export function ComposerActivityPill({
         : gt`${{ count: agents.length }} agents`
     : (attention?.title ??
       (background ? null : work?.title) ??
-      (activity?.compacting ? task : null) ??
+      (activity?.compacting ? gt`Compacting context` : null) ??
       (backgroundOnly ? background.summary : fallback));
   const label = cardShown
     ? composerThreadRequestLabel(cardShown.request, m)
@@ -1049,7 +1010,9 @@ export function ComposerActivityPill({
                     className="max-w-72 truncate"
                   >
                     {step && !open && label === fallback ? (
-                      <SustainedStep key={runId + ":" + step} step={step} fallback={fallback} />
+                      <span key={current?.id} data-activity="step">
+                        {step}
+                      </span>
                     ) : (
                       label
                     )}

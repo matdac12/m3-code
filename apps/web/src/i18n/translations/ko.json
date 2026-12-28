@@ -5255,6 +5255,7 @@
   "dcfb78b72269e855": [["duration"], " 동안 계속함"],
   "01d648b9b0fedad7": "계속함",
   "5ede12d8455e7071": "이전 작업",
+  "4e6d860e6d2e8c86": ["실행 중: ", ["description"]],
   "01a5a4203bb508e0": [["program"], " 실행 중"],
   "d0afd5296ea5b685": [["program"], " 실패"],
   "fa8fc2599c4baea4": [["program"], " 거부됨"],
