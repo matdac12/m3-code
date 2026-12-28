@@ -1,4 +1,4 @@
-# refurnish-captain
+# m3-code
 
 My personal version of [refurnish](https://github.com/maria-rcks/refurnish) by Maria, a different interface for the [T3 Code](https://t3.codes) desktop app. Your threads, agents and settings stay as they are.
 
@@ -17,6 +17,7 @@ This is unofficial. It is based on T3 Code's source code, and it is not affiliat
 - **Work map.** A side panel that shows where each of a tracer's workers in its project stands, through review, fixes and merge.
 - **Waiting page.** Everything that needs your answer, in one place: questions, approvals, failures, new replies in threads you talk with, and the decisions, tests and tasks each tracer keeps for you in `~/.t3/waiting`.
 - **Cloud workers.** The workers a tracer runs on claude.ai list under it in the sidebar, each with its status and a short summary. A click opens the session. The tracer keeps the list in `~/.t3/cloud-workers`.
+- **Step names.** The bubble above the text box names what the agent is doing, for example "Running: Run the web tests", instead of "Working".
 - **Context size.** A tracer's row shows how many tokens its context holds.
 - **Fixes for see-through themes**, such as [Cloudbreaker](INSTALL.md#cloudbreaker-theme).
 
@@ -60,7 +61,7 @@ Based on [maria-rcks/refurnish](https://github.com/maria-rcks/refurnish) at `379
 
 ## Report a problem
 
-[Open an issue here](https://github.com/matdac12/refurnish-captain/issues), not in refurnish, unless the original has the same bug.
+[Open an issue here](https://github.com/matdac12/m3-code/issues), not in refurnish, unless the original has the same bug.
 
 If a bug is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues).
 

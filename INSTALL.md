@@ -20,8 +20,8 @@ Do not use refurnish's own installer or `update.sh` here: they install the origi
 Pick a folder that can stay where it is, because T3 Code loads the build from there. On Windows, use a short path such as `C:\dev`.
 
 ```sh
-git clone -c core.longpaths=true https://github.com/matdac12/refurnish-captain.git
-cd refurnish-captain
+git clone -c core.longpaths=true https://github.com/matdac12/m3-code.git
+cd m3-code
 vp install --filter "@t3tools/web..."
 cd apps/web
 vp build
@@ -47,7 +47,7 @@ Optional. [Cloudbreaker](https://github.com/Haaris-7/Cloudbreaker) is a dark the
 
 Put both files in `.t3/userdata/themes` in your home folder, or in the `themesDir` that `t3_theme_read` returns. Keep both names, and back up any `cloudbreaker` files already there.
 
-Windows (PowerShell), from the `refurnish-captain` folder:
+Windows (PowerShell), from the `m3-code` folder:
 
 ```powershell
 $themes = "$HOME\.t3\userdata\themes"
@@ -70,7 +70,7 @@ Then choose **Cloudbreaker** in **Settings > Appearance**. An agent running insi
 
 ## Update
 
-From the `refurnish-captain` folder:
+From the `m3-code` folder:
 
 ```sh
 git pull
