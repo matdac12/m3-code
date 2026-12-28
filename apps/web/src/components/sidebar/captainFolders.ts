@@ -1,4 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts";
+import type { TopStatusIconName } from "./TopStatusIcon";
 
 /** Captain cards: in project folders, a thread titled "TRACER…" lists the threads it launched. */
 export function isCaptainThread(thread: { readonly title: string }): boolean {
@@ -57,6 +58,7 @@ export function captainMemberRank(icon: string | null): number {
     case "action":
     case "request":
     case "failed":
+    case "limited":
       return 0;
     case "done":
     case "woke":
@@ -219,19 +221,20 @@ export function listCaptainRows<T>(
 
 export interface CaptainCount {
   readonly label: string;
+  readonly icon: TopStatusIconName;
   readonly className: string;
   readonly count: number;
 }
 
 /** Counts the members' own status labels. Members without a label are not counted. */
-export function countCaptainStatuses(
-  statuses: ReadonlyArray<{ readonly label: string; readonly className: string } | null>,
-): readonly CaptainCount[] {
-  const counts = new Map<string, CaptainCount>();
+export function countCaptainStatuses<T extends { readonly label: string }>(
+  statuses: ReadonlyArray<T | null>,
+): readonly (T & { readonly count: number })[] {
+  const counts = new Map<string, T & { readonly count: number }>();
   for (const status of statuses) {
     if (status === null) continue;
     const count = (counts.get(status.label)?.count ?? 0) + 1;
-    counts.set(status.label, { label: status.label, className: status.className, count });
+    counts.set(status.label, { ...status, count });
   }
   return [...counts.values()];
 }

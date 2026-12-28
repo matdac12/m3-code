@@ -1,11 +1,12 @@
+import { ProviderDriverKind } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 
-import { CloudIcon } from "~/classicIcons";
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { CloudWorker, CloudWorkerStatus } from "./cloudWorkers";
 import { SidebarCaptainConnector } from "./SidebarCaptainDetail";
-import { TopStatusIcon } from "./SidebarThreadRow";
+import { SidebarRowLead } from "./SidebarRowLead";
+import { TopStatusIcon } from "./TopStatusIcon";
 
 export function cloudWorkerStatus(gt: ReturnType<typeof useGT>, status: CloudWorkerStatus) {
   switch (status) {
@@ -18,7 +19,7 @@ export function cloudWorkerStatus(gt: ReturnType<typeof useGT>, status: CloudWor
     case "blocked":
       return {
         label: gt({ context: "cloud worker status: it cannot go on" })`Blocked`,
-        icon: "failed" as const,
+        icon: "blocked" as const,
         className: "text-warning-foreground",
       };
     case "done":
@@ -38,10 +39,17 @@ export function SidebarCloudWorkers(props: {
   navigationParent: string;
 }) {
   return (
-    <li data-testid="sidebar-cloud-workers" className="relative list-none ps-7">
+    <li
+      data-testid="sidebar-cloud-workers"
+      className={cn("relative list-none", props.connected && "ps-7")}
+    >
       {props.connected ? <SidebarCaptainConnector depth={1} last outerRail={false} /> : null}
-      <div className="flex h-9 items-center gap-1.5 px-2 text-xs font-medium text-sidebar-muted-foreground">
-        <CloudIcon aria-hidden className="size-3.5 shrink-0" />
+      <div
+        className={cn(
+          "flex h-9 items-center pe-2 text-xs font-medium text-sidebar-muted-foreground",
+          props.connected ? "ps-2" : "ps-3",
+        )}
+      >
         <span className="truncate">
           <T>Cloud workers</T>
         </span>
@@ -53,6 +61,7 @@ export function SidebarCloudWorkers(props: {
             // oxlint-disable-next-line react/no-array-index-key -- rows hold no state
             key={`${index}:${worker.id}`}
             worker={worker}
+            connected={props.connected}
             rowId={`${props.navigationParent}:cloud:${index}`}
             navigationParent={props.navigationParent}
           />
@@ -62,10 +71,20 @@ export function SidebarCloudWorkers(props: {
   );
 }
 
-function CloudWorkerRow(props: { worker: CloudWorker; rowId: string; navigationParent: string }) {
+const CLAUDE = { driverKind: ProviderDriverKind.make("claudeAgent"), displayName: "Claude" };
+
+function CloudWorkerRow(props: {
+  worker: CloudWorker;
+  connected: boolean;
+  rowId: string;
+  navigationParent: string;
+}) {
   const { title, summary, url } = props.worker;
   const status = cloudWorkerStatus(useGT(), props.worker.status);
-  const className = "flex w-full flex-col rounded-md py-1.5 ps-2 pe-2.5 text-sidebar-foreground";
+  const className = cn(
+    "flex w-full flex-col rounded-md py-1.5 pe-2.5 text-sidebar-foreground",
+    props.connected ? "ps-1.5" : "ps-2.5",
+  );
   return (
     <li className="list-none">
       <SharedTooltipTrigger
@@ -73,6 +92,7 @@ function CloudWorkerRow(props: { worker: CloudWorker; rowId: string; navigationP
         label={
           <span className="flex max-w-72 flex-col gap-1 wrap-anywhere">
             <span className="font-medium">{title}</span>
+            <span>{status.label}</span>
             {summary ? <span>{summary}</span> : null}
           </span>
         }
@@ -95,19 +115,17 @@ function CloudWorkerRow(props: { worker: CloudWorker; rowId: string; navigationP
         }
       >
         <span className="flex w-full min-w-0 items-center gap-2.5">
+          <SidebarRowLead machine="cloud" provider={CLAUDE} />
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 text-xs font-medium",
-              status.className,
-            )}
-          >
-            <TopStatusIcon icon={status.icon} className="size-3" />
-            {status.label}
+          <span className="inline-flex shrink-0 items-center">
+            <TopStatusIcon icon={status.icon} className={cn("size-3.5", status.className)} />
+            <span className="sr-only">{status.label}</span>
           </span>
         </span>
         {summary ? (
-          <span className="line-clamp-2 text-xs wrap-anywhere text-secondary-label">{summary}</span>
+          <span className="ms-11 line-clamp-2 text-xs wrap-anywhere text-secondary-label">
+            {summary}
+          </span>
         ) : null}
       </SharedTooltipTrigger>
     </li>
