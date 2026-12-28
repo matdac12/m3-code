@@ -211,6 +211,7 @@ describe("sidebar captain cards", () => {
       routeDraftId: null,
       routeThreadRef: null,
     });
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([]);
     stack.defer(() => vi.mocked(useConnectedEnvironmentIds).mockReset());
     const sidebar = () => (
       <SidebarProvider>
