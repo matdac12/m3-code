@@ -19,7 +19,7 @@ describe("a tracer's waiting list", () => {
     const full = {
       detail: "It is ready.",
       recommendation: "Yes",
-      issue: "APP-190",
+      issue: "ABC-123",
       url: "https://example.com/pr/1",
     };
     const items = [item(full), item({ id: "b", kind: "do" })];
@@ -93,8 +93,8 @@ describe("a tracer's waiting list", () => {
   });
 
   it("names the item in the answer, and never sends a command", () => {
-    const named = { issue: "APP-190", title: item().title };
-    expect(answerMessage(named, "yes")).toBe("APP-190, Publish the AI server with the lock?: yes");
+    const named = { issue: "ABC-123", title: item().title };
+    expect(answerMessage(named, "yes")).toBe("ABC-123, Publish the AI server with the lock?: yes");
     expect(answerMessage({ issue: null, title: "/clear" }, "done")).toBe('"/clear": done');
   });
 });

@@ -12,28 +12,20 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { environmentThreadShells } from "../../state/threads";
+import { contextReadSignal } from "./captainContextReads";
 
 interface ThreadInput {
   readonly threadId: ThreadId;
 }
 
-/** When the last run ended. A run that starts keeps the time of the one before, so it reads nothing. */
-const latestRunEnd = (threadRef: ScopedThreadRef) =>
-  Atom.make((get): string | null => {
-    const thread = get(environmentThreadShells.quietThreadShellAtom(threadRef));
-    return thread?.latestRun?.completedAt ?? Option.getOrNull(get.self<string | null>());
-  });
-
 /**
  * The thread list does not carry the context size, and the thread's detail is over a megabyte for a
- * long tracer. Its turns alone hold it at about a kilobyte each, read once per finished run.
+ * long tracer. Its turns alone hold it at about a kilobyte each.
  */
 const contextTokens = createEnvironmentQueryAtomFamily(connectionAtomRuntime, {
   label: "web-captain-context-tokens",
@@ -41,7 +33,12 @@ const contextTokens = createEnvironmentQueryAtomFamily(connectionAtomRuntime, {
   refreshTrigger: (target: {
     readonly environmentId: ScopedThreadRef["environmentId"];
     readonly input: ThreadInput;
-  }) => latestRunEnd(scopeThreadRef(target.environmentId, target.input.threadId)),
+  }) =>
+    contextReadSignal(
+      environmentThreadShells.threadShellAtom(
+        scopeThreadRef(target.environmentId, target.input.threadId),
+      ),
+    ),
   execute: ({ threadId }: ThreadInput) =>
     request(ORCHESTRATION_V2_WS_METHODS.getThreadProjection, {
       threadId,
