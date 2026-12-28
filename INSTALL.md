@@ -87,5 +87,5 @@ Then reload the T3 Code window.
 
 ## Notes for agents
 
-- Only build. Do not start a server. In `~/.t3`, write only the two theme files.
+- Only build. Do not start a server. In `~/.t3`, write only the two theme files. [Cloud agents](docs/cloud-agents.md) is a separate setup with its own file.
 - Built and used on macOS and Windows 11. Not tested on Linux yet. If a step fails, report the exact error before changing code.
