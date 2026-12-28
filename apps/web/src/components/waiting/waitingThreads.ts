@@ -45,8 +45,7 @@ const talksWithUser = (
   >,
 ) =>
   thread.source.createdBy === "user" ||
-  (thread.latestUserAuthoredMessageAt != null &&
-    thread.latestUserAuthoredMessageAt === thread.latestUserMessageAt);
+  (thread.latestUserAuthoredMessageAt !== undefined && userWroteLast(thread));
 
 /**
  * Why a thread waits on the user, or null. Workers report to their tracer, so a finished one is not
@@ -151,7 +150,9 @@ export function listWaitingThreads(
 }
 
 // Agents write in the user role too. Older servers do not tell them apart, so their replies all count.
-const userWroteLast = (thread: EnvironmentThreadShell) =>
+const userWroteLast = (
+  thread: Pick<EnvironmentThreadShell, "latestUserMessageAt" | "latestUserAuthoredMessageAt">,
+) =>
   thread.latestUserAuthoredMessageAt === undefined ||
   (thread.latestUserAuthoredMessageAt !== null &&
     thread.latestUserAuthoredMessageAt === thread.latestUserMessageAt);

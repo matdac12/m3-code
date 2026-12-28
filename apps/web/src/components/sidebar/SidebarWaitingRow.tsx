@@ -6,6 +6,7 @@ import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
 import { useSidebarMobile } from "../ui/sidebar";
 import { useWaitingThreads } from "../waiting/useWaitingThreads";
+import { useWaitingItems } from "../waiting/waitingItems";
 import { sidebarRowActive, sidebarRowBase, sidebarRowIdle } from "./SidebarThreadRow";
 
 /** Stays in place with nothing waiting, so the list below it never moves. */
@@ -13,7 +14,7 @@ export function SidebarWaitingRow() {
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const isActive = useLocation({ select: (location) => location.pathname === "/waiting" });
-  const count = useWaitingThreads().length;
+  const count = useWaitingThreads().length + useWaitingItems("sidebar").open;
   return (
     <button
       type="button"

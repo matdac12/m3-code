@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { resolveComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
 import {
@@ -12,18 +11,15 @@ import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
-import { composerSubmissionIntentForKey } from "../../composer-logic";
 import {
   composerDraftHasUserContent,
   useComposerDraftStore,
   useComposerThreadDraft,
 } from "../../composerDraftStore";
 import { useClientSettings } from "../../hooks/useSettings";
-import { useSoftwareKeyboardOpen } from "../../hooks/useSoftwareKeyboardOpen";
 import { newMessageId } from "../../lib/utils";
 import { useProject, useQuietThreadProjection, useThreadShell } from "../../state/entities";
 import { useEnvironment } from "../../state/environments";
-import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -35,6 +31,7 @@ import { useFreshSessionArmed } from "../chat/freshSessionArms";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
+import { useSendKey } from "./useSendKey";
 import {
   BodyText,
   ErrorText,
@@ -195,10 +192,7 @@ function ReplyBody(props: {
   // The thread's own composer draft, so text typed here is not lost when the page closes.
   const draft = useComposerThreadDraft(threadRef);
   const setPrompt = useComposerDraftStore((store) => store.setPrompt);
-  const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const followUpBehavior = useClientSettings((settings) => settings.followUpBehavior);
-  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
   const freshSession = useFreshSessionArmed(scopedThreadKey(threadRef));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -258,6 +252,11 @@ function ReplyBody(props: {
     }
     void read.markRead();
   };
+  const onKeyDown = useSendKey({
+    text: draft.prompt,
+    isRunning: running,
+    onSend: (alternateModifier) => void send(alternateModifier),
+  });
   return (
     <>
       <ReplyText thread={thread} projection={projection} runId={item.runId} cwd={props.cwd} />
@@ -280,21 +279,7 @@ function ReplyBody(props: {
               setPrompt(threadRef, event.currentTarget.value);
               props.onWriting(event.currentTarget.value.length > 0);
             }}
-            onKeyDown={(event) => {
-              const intent = composerSubmissionIntentForKey({
-                event: event.nativeEvent,
-                keybindings,
-                context: {},
-                isSoftwareKeyboardOpen,
-                isDraftThread: false,
-                isRunning: running,
-                sendShortcut,
-                prompt: draft.prompt,
-              });
-              if (intent !== "foreground" && intent !== "alternate") return;
-              event.preventDefault();
-              void send(intent === "alternate");
-            }}
+            onKeyDown={onKeyDown}
           />
         )}
         {needsThread || text.length === 0 ? (

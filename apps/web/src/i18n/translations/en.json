@@ -23364,7 +23364,6 @@
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
-  "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23452,16 +23451,6 @@
   "17d6aa122c335b70": "Your draft for this thread holds more than text. Open the thread to send it.",
   "4e915eda50c8dd01": "It asked you something since. Answer that first; your reply is kept here.",
   "aa2bfc15028b6e79": "Commands only work in the thread itself. Open it to send this one.",
-  "56e2f83300a9c568": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread is waiting on you"],
-        "other": [["count"], " threads are waiting on you"]
-      }
-    ]
-  ],
   "54e52dae1a76524f": "Checking your machines…",
   "ed0de7648f1f7698": "Nothing is waiting on the machines in reach",
   "5d535e73a72f02ae": "Waiting for your answer",
@@ -23970,5 +23959,43 @@
   "26dd8ea75515ee06": "Card frame",
   "4bd649d50a5475c7": "Dark",
   "a9d328cedab978fc": "Light",
-  "29d6df5bced2c82b": ["T3 Code Wrapped ", ["year"], " share card"]
+  "29d6df5bced2c82b": ["T3 Code Wrapped ", ["year"], " share card"],
+  "1576ca9943828f5c": "Yes",
+  "8d237c21512045de": "No",
+  "1a6cc74ea728b4b0": "Reply",
+  "36f4fda58ebce7e5": "Works",
+  "a40b0bd83f55a95e": "Not right",
+  "e6f48e304935e23d": "Done",
+  "f96c6efdf0aa67c2": "Decide",
+  "5650da32dc8944ed": "Try now",
+  "d2e92d86687a896d": "Only you can do",
+  "4cbf19d553f2234b": "Threads you are talking with",
+  "35bbd53329b34949": "Open tracer",
+  "6512ba0fdee90bb1": ["Sent: ", { "i": 1, "v": "v" }],
+  "89cca988c1410cae": ["Recommended: ", { "i": 1, "v": "v" }],
+  "5a2936c5b43d2f2a": "Failed to send your answer.",
+  "2809aeaf6482b9b8": "Your answer",
+  "1e0f8844bf235558": "What is not right?",
+  "61252499680df03f": "Answer again",
+  "dfe8f1892092b9b9": ["Not right: ", ["title"]],
+  "71fcfd2b8dee119d": "It goes away once the tracer takes it off its list.",
+  "242effd3a05104aa": "You can answer once this machine is connected.",
+  "e651ffbe94a3ebbb": "No tracer is open in this project, so there is nobody to answer.",
+  "5e9664409da0c1fd": [
+    "Part of the tracer's list could not be read for ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
+  "d392075226f172b6": "Questions, approvals, failures, new replies and what your tracers ask of you show up here.",
+  "fd3e1b769871385f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thing is waiting on you"],
+        "other": [["count"], " things are waiting on you"]
+      }
+    ]
+  ],
+  "4f7230163f29aa5b": "Nothing else is waiting on you"
 }

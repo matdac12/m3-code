@@ -22037,7 +22037,6 @@
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
-  "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -22105,7 +22104,6 @@
   "17d6aa122c335b70": "此对话串的草稿不只有文字。请打开对话串发送。",
   "4e915eda50c8dd01": "它之后向你提了问题。请先回答，你的回复会保留在这里。",
   "aa2bfc15028b6e79": "命令只能在对话串中使用。请打开对话串发送。",
-  "56e2f83300a9c568": [["count", "plural", { "other": [["count"], " 个对话串在等你"] }]],
   "54e52dae1a76524f": "正在检查你的机器…",
   "ed0de7648f1f7698": "可连接的机器上没有待处理事项",
   "5d535e73a72f02ae": "等待你的回答",
@@ -22501,5 +22499,36 @@
   "26dd8ea75515ee06": "卡片边框",
   "4bd649d50a5475c7": "深色",
   "a9d328cedab978fc": "浅色",
-  "29d6df5bced2c82b": ["T3 Code Wrapped ", ["year"], " 分享卡片"]
+  "29d6df5bced2c82b": ["T3 Code Wrapped ", ["year"], " 分享卡片"],
+  "1576ca9943828f5c": "是",
+  "8d237c21512045de": "否",
+  "1a6cc74ea728b4b0": "回复",
+  "36f4fda58ebce7e5": "可用",
+  "a40b0bd83f55a95e": "不对",
+  "e6f48e304935e23d": "已完成",
+  "f96c6efdf0aa67c2": "待决定",
+  "5650da32dc8944ed": "立即试用",
+  "d2e92d86687a896d": "只有你能做",
+  "4cbf19d553f2234b": "你正在对话的线程",
+  "35bbd53329b34949": "打开 tracer",
+  "6512ba0fdee90bb1": ["已发送：", { "i": 1, "v": "v" }],
+  "89cca988c1410cae": ["建议：", { "i": 1, "v": "v" }],
+  "5a2936c5b43d2f2a": "无法发送你的回答。",
+  "2809aeaf6482b9b8": "你的回答",
+  "1e0f8844bf235558": "哪里不对？",
+  "61252499680df03f": "重新回答",
+  "dfe8f1892092b9b9": ["不对：", ["title"]],
+  "71fcfd2b8dee119d": "tracer 将其从列表中移除后，它就会消失。",
+  "242effd3a05104aa": "此机器连接后即可回答。",
+  "e651ffbe94a3ebbb": "此项目中没有打开的 tracer，因此没有可回答的对象。",
+  "5e9664409da0c1fd": ["无法读取 ", { "i": 1, "v": "v" }, " 的 tracer 列表的部分内容。"],
+  "d392075226f172b6": "问题、审批、失败、新回复以及 tracer 需要你做的事都会显示在这里。",
+  "fd3e1b769871385f": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " 项在等你处理"], "other": [["count"], " 项在等你处理"] }
+    ]
+  ],
+  "4f7230163f29aa5b": "没有其他需要你处理的事项"
 }

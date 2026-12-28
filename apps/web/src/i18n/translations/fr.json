@@ -23776,7 +23776,6 @@
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
-  "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23868,13 +23867,6 @@
   "17d6aa122c335b70": "Votre brouillon pour ce fil contient plus que du texte. Ouvrez le fil pour l'envoyer.",
   "4e915eda50c8dd01": "Une question vous a été posée depuis. Répondez-y d'abord ; votre réponse est conservée ici.",
   "aa2bfc15028b6e79": "Les commandes ne fonctionnent que dans le fil. Ouvrez-le pour envoyer celle-ci.",
-  "56e2f83300a9c568": [
-    [
-      "count",
-      "plural",
-      { "one": [["count"], " fil vous attend"], "other": [["count"], " fils vous attendent"] }
-    ]
-  ],
   "54e52dae1a76524f": "Vérification de vos machines…",
   "ed0de7648f1f7698": "Rien n'attend sur les machines joignables",
   "5d535e73a72f02ae": "En attente de votre réponse",
@@ -24368,5 +24360,43 @@
   "26dd8ea75515ee06": "Cadre de la carte",
   "4bd649d50a5475c7": "Sombre",
   "a9d328cedab978fc": "Clair",
-  "29d6df5bced2c82b": ["Carte à partager T3 Code Wrapped ", ["year"]]
+  "29d6df5bced2c82b": ["Carte à partager T3 Code Wrapped ", ["year"]],
+  "1576ca9943828f5c": "Oui",
+  "8d237c21512045de": "Non",
+  "1a6cc74ea728b4b0": "Répondre",
+  "36f4fda58ebce7e5": "Ça marche",
+  "a40b0bd83f55a95e": "Ça ne va pas",
+  "e6f48e304935e23d": "Fait",
+  "f96c6efdf0aa67c2": "À décider",
+  "5650da32dc8944ed": "À essayer",
+  "d2e92d86687a896d": "À faire par vous uniquement",
+  "4cbf19d553f2234b": "Fils avec lesquels vous échangez",
+  "35bbd53329b34949": "Ouvrir le tracer",
+  "6512ba0fdee90bb1": ["Envoyé : ", { "i": 1, "v": "v" }],
+  "89cca988c1410cae": ["Recommandé : ", { "i": 1, "v": "v" }],
+  "5a2936c5b43d2f2a": "Impossible d’envoyer votre réponse.",
+  "2809aeaf6482b9b8": "Votre réponse",
+  "1e0f8844bf235558": "Qu’est-ce qui ne va pas ?",
+  "61252499680df03f": "Répondre à nouveau",
+  "dfe8f1892092b9b9": ["Ça ne va pas : ", ["title"]],
+  "71fcfd2b8dee119d": "Il disparaît dès que le tracer le retire de sa liste.",
+  "242effd3a05104aa": "Vous pourrez répondre une fois cette machine connectée.",
+  "e651ffbe94a3ebbb": "Aucun tracer n’est ouvert dans ce projet, il n’y a donc personne à qui répondre.",
+  "5e9664409da0c1fd": [
+    "Une partie de la liste du tracer n’a pas pu être lue pour ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
+  "d392075226f172b6": "Les questions, approbations, échecs, nouvelles réponses et demandes de vos tracers s’affichent ici.",
+  "fd3e1b769871385f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " élément vous attend"],
+        "other": [["count"], " éléments vous attendent"]
+      }
+    ]
+  ],
+  "4f7230163f29aa5b": "Rien d’autre ne vous attend"
 }

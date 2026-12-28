@@ -23739,7 +23739,6 @@
   "623a6466694ec500": "Mark as read",
   "26ea1bc60a71e117": "Waiting on you",
   "be69e9b96d98a7cd": "Nothing is waiting on you",
-  "36156562288bbf79": "Questions, approvals, failures and new tracer replies show up here.",
   "a8faeb92a53e15e9": "Your tracers replied",
   "1168d0b54232a485": "Failed",
   "e5177b1f90ac651e": "Open waiting on you",
@@ -23831,16 +23830,6 @@
   "17d6aa122c335b70": "Dein Entwurf für diesen Thread enthält mehr als Text. Öffne den Thread, um ihn zu senden.",
   "4e915eda50c8dd01": "Inzwischen gibt es eine Frage an dich. Beantworte sie zuerst; deine Antwort bleibt hier erhalten.",
   "aa2bfc15028b6e79": "Befehle funktionieren nur im Thread selbst. Öffne ihn, um diesen zu senden.",
-  "56e2f83300a9c568": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Thread wartet auf dich"],
-        "other": [["count"], " Threads warten auf dich"]
-      }
-    ]
-  ],
   "54e52dae1a76524f": "Deine Rechner werden geprüft…",
   "ed0de7648f1f7698": "Auf den erreichbaren Rechnern wartet nichts",
   "5d535e73a72f02ae": "Warten auf deine Antwort",
@@ -24349,5 +24338,43 @@
   "26dd8ea75515ee06": "Kartenrahmen",
   "4bd649d50a5475c7": "Dunkel",
   "a9d328cedab978fc": "Hell",
-  "29d6df5bced2c82b": ["T3 Code Wrapped ", ["year"], ", Karte zum Teilen"]
+  "29d6df5bced2c82b": ["T3 Code Wrapped ", ["year"], ", Karte zum Teilen"],
+  "1576ca9943828f5c": "Ja",
+  "8d237c21512045de": "Nein",
+  "1a6cc74ea728b4b0": "Antworten",
+  "36f4fda58ebce7e5": "Funktioniert",
+  "a40b0bd83f55a95e": "Stimmt nicht",
+  "e6f48e304935e23d": "Erledigt",
+  "f96c6efdf0aa67c2": "Entscheiden",
+  "5650da32dc8944ed": "Jetzt ausprobieren",
+  "d2e92d86687a896d": "Das kannst nur du",
+  "4cbf19d553f2234b": "Threads, mit denen du sprichst",
+  "35bbd53329b34949": "Tracer öffnen",
+  "6512ba0fdee90bb1": ["Gesendet: ", { "i": 1, "v": "v" }],
+  "89cca988c1410cae": ["Empfohlen: ", { "i": 1, "v": "v" }],
+  "5a2936c5b43d2f2a": "Deine Antwort konnte nicht gesendet werden.",
+  "2809aeaf6482b9b8": "Deine Antwort",
+  "1e0f8844bf235558": "Was stimmt nicht?",
+  "61252499680df03f": "Noch einmal antworten",
+  "dfe8f1892092b9b9": ["Stimmt nicht: ", ["title"]],
+  "71fcfd2b8dee119d": "Es verschwindet, sobald der Tracer es von seiner Liste nimmt.",
+  "242effd3a05104aa": "Du kannst antworten, sobald dieser Rechner verbunden ist.",
+  "e651ffbe94a3ebbb": "In diesem Projekt ist kein Tracer offen, also gibt es niemanden, dem du antworten kannst.",
+  "5e9664409da0c1fd": [
+    "Ein Teil der Tracer-Liste konnte nicht gelesen werden: ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
+  "d392075226f172b6": "Fragen, Freigaben, Fehler, neue Antworten und was deine Tracer von dir brauchen, erscheinen hier.",
+  "fd3e1b769871385f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Sache wartet auf dich"],
+        "other": [["count"], " Sachen warten auf dich"]
+      }
+    ]
+  ],
+  "4f7230163f29aa5b": "Sonst wartet nichts auf dich"
 }
