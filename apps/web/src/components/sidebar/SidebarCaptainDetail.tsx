@@ -2,7 +2,9 @@ import { ChevronDownIcon } from "~/classicIcons";
 import { useGT } from "gt-react";
 
 import { cn } from "~/lib/utils";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { CaptainCount } from "./captainFolders";
+import { TopStatusIcon } from "./TopStatusIcon";
 
 export interface SidebarCaptain {
   /** Leads the whole project, not a branch under its tracer. */
@@ -19,13 +21,29 @@ export function SidebarCaptainCounts(props: { counts: readonly CaptainCount[] })
   return (
     <span
       data-testid="sidebar-captain-counts"
-      className="mt-0.5 flex h-4 min-w-0 gap-2.5 overflow-hidden text-xs font-medium whitespace-nowrap tabular-nums"
+      // Starts under the title, past the machine and provider icons.
+      className="mt-0.5 flex h-4 min-w-0 gap-2.5 overflow-hidden ps-11 text-xs whitespace-nowrap tabular-nums"
     >
-      {props.counts.map((count) => (
-        <span key={count.label} className={count.className}>
-          {count.count} {count.label}
-        </span>
-      ))}
+      {props.counts.map((count) => {
+        const label = `${count.count} ${count.label}`;
+        return (
+          <SharedTooltipTrigger
+            key={count.label}
+            side="top"
+            label={label}
+            render={
+              <span
+                role="img"
+                aria-label={label}
+                className={cn("inline-flex items-center gap-1 font-medium", count.className)}
+              />
+            }
+          >
+            <TopStatusIcon icon={count.icon} className="size-3" />
+            {count.count}
+          </SharedTooltipTrigger>
+        );
+      })}
     </span>
   );
 }
@@ -53,7 +71,10 @@ export function SidebarCaptainToggle(props: { folded: boolean; onToggle: () => v
   );
 }
 
-/** The line from a captain to a row under it. It ends where the row's surface starts. */
+/**
+ * The line from a captain to a row under it. It runs down from the middle of the captain's machine
+ * icon and ends where the row's surface starts.
+ */
 export function SidebarCaptainConnector(props: {
   depth: 1 | 2;
   last: boolean;
@@ -64,15 +85,15 @@ export function SidebarCaptainConnector(props: {
       {props.outerRail ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute start-4 -top-px bottom-0 w-px bg-sidebar-foreground opacity-20"
+          className="pointer-events-none absolute start-4.5 -top-px bottom-0 w-px bg-sidebar-foreground opacity-20"
         />
       ) : null}
       {/* One opacity group, so the rail and the branch do not add up where they meet. */}
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute -top-px bottom-0 w-3 text-sidebar-foreground opacity-20",
-          props.depth === 1 ? "start-4" : "start-10",
+          "pointer-events-none absolute -top-px bottom-0 w-2.5 text-sidebar-foreground opacity-20",
+          props.depth === 1 ? "start-4.5" : "start-10.5",
         )}
       >
         {props.last ? null : <span className="absolute inset-y-0 start-0 w-px bg-current" />}

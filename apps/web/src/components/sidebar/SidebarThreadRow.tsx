@@ -49,15 +49,12 @@ import {
   CheckIcon,
   CircleAlertIcon,
   CircleCheckIcon,
-  CircleDashedIcon,
-  CircleDotDashedIcon,
   ClockIcon,
   GitBranchIcon,
   PinIcon,
   PinOffIcon,
   TerminalIcon,
   Undo2Icon,
-  UnplugIcon,
   XIcon,
   WifiOffIcon,
 } from "~/classicIcons";
@@ -96,15 +93,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import {
-  AlarmClockFilledIcon,
-  CircleAlertFilledIcon,
-  CircleCheckFilledIcon,
-  CircleHelpFilledIcon,
-  ShieldAlertFilledIcon,
-  UserAlertFilledIcon,
-  UserFilledIcon,
-} from "../Icons";
+import { AlarmClockFilledIcon } from "../Icons";
 import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
@@ -172,6 +161,8 @@ import {
   SidebarCaptainToggle,
   type SidebarCaptain,
 } from "./SidebarCaptainDetail";
+import { SidebarRowLead } from "./SidebarRowLead";
+import { TopStatusIcon } from "./TopStatusIcon";
 import { firstTextLine, useThreadAsk } from "./useThreadAsk";
 import { isListedUnread, isMarkedUnread, useUnreadExpiredBefore } from "./unreadExpiry";
 import { observeVisibleAnimation, turnOnTimer } from "~/lib/visibleAnimation";
@@ -335,7 +326,10 @@ function SidebarThreadTooltip({
   branchMismatch,
   terminalStatus,
   terminalProcessCount,
+  topStatus = null,
 }: {
+  /** The row's status symbol, named here. */
+  topStatus?: ReturnType<typeof resolveSidebarThreadStatus>["topStatus"];
   thread: SidebarThreadSummary;
   projectDisplayName: string | null;
   environmentLabel: string | null;
@@ -377,6 +371,12 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
+        {topStatus ? (
+          <div className={cn("flex items-center gap-1 font-medium", topStatus.className)}>
+            <TopStatusIcon icon={topStatus.icon} className="size-3" />
+            {topStatus.label}
+          </div>
+        ) : null}
         {projectDisplayName || thread.branch ? (
           <div className="flex min-w-0 items-baseline gap-1.5">
             {projectDisplayName ? (
@@ -735,25 +735,6 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
   ),
 };
 
-const TOP_STATUS_ICONS = {
-  connection: UnplugIcon,
-  working: CircleDashedIcon,
-  waiting: CircleDotDashedIcon,
-  input: CircleHelpFilledIcon,
-  action: UserAlertFilledIcon,
-  request: UserFilledIcon,
-  approval: ShieldAlertFilledIcon,
-  failed: CircleAlertFilledIcon,
-  done: CircleCheckFilledIcon,
-  woke: AlarmClockFilledIcon,
-} as const;
-
-export function TopStatusIcon(props: { icon: keyof typeof TOP_STATUS_ICONS; className: string }) {
-  const Icon = TOP_STATUS_ICONS[props.icon];
-  // Icons center on the line box; Inter's caps sit half a pixel above its middle.
-  return <Icon aria-hidden className={cn("shrink-0 -translate-y-[0.5px]", props.className)} />;
-}
-
 /** A thread's status as rows show it: label, icon and color. Null when there is nothing to show. */
 export function resolveThreadStatusPresentation(
   gt: ReturnType<typeof useGT>,
@@ -812,7 +793,7 @@ export function resolveThreadStatusPresentation(
               : input.status === "limited"
                 ? {
                     label: gt({ context: "thread status: usage limited" })`Limited`,
-                    icon: "failed" as const,
+                    icon: "limited" as const,
                     className: "text-warning-foreground",
                   }
                 : input.status === "failed"
@@ -876,6 +857,8 @@ export function ThreadTopStatusLabel(props: {
   topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
   status: ThreadListStatus;
   thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
+  /** Leaves the word to the row's accessible name and hover card. */
+  iconOnly?: boolean;
 }) {
   const { topStatus, status, thread } = props;
   const durationStart =
@@ -890,7 +873,7 @@ export function ThreadTopStatusLabel(props: {
       {/* Not a live region: a collapsed sidebar is inert, so
           BackgroundThreadAnnouncer and the open thread's
           timeline speak status changes instead. */}
-      {topStatus.label}
+      {props.iconOnly ? null : topStatus.label}
       {durationStart !== null ? (
         <span aria-hidden>
           <WorkingDuration environmentId={thread.environmentId} startedAt={durationStart} />
@@ -1374,6 +1357,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       branchMismatch={branchMismatch}
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}
+      topStatus={topStatus}
     />
   );
 
@@ -1573,7 +1557,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     title: thread.title,
     statusLabel: pendingSync
       ? gt`Pending`
-      : !listedUnread && (topStatus?.icon === "done" || topStatus?.icon === "woke")
+      : inboxStyle && !listedUnread && (topStatus?.icon === "done" || topStatus?.icon === "woke")
         ? null
         : (topStatus?.label ?? null),
     projectDisplayName: props.projectDisplayName,
@@ -1861,7 +1845,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
   ) : topStatus ? (
-    <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
+    <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} iconOnly />
   ) : null;
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
@@ -1981,13 +1965,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const inFolderVariant = variant !== "card" && variant !== "slim";
   // Folder and outline rows sit under a heading and draw the title themselves: the title's line
   // keeps its other items, and every other line joins one line under it.
-  // An outline row ends the line under its title with its pull request and provider icon.
+  // An outline row ends the line under its title with its pull request.
   const endsOutline = (token: SidebarRowToken) =>
-    variant === "outline" && (token.id === "pullRequest" || token.id === "agents");
+    variant === "outline" && token.id === "pullRequest";
   const withoutFolderItems = (tokens: ReadonlyArray<SidebarRowToken>) =>
     tokens.filter(
-      // Folder rows show the time in their own slot.
+      // Folder rows show the time in their own slot, and the machine and provider before the title.
       (token) =>
+        token.id !== "environment" &&
+        token.id !== "agents" &&
         token.id !== "projectIcon" &&
         token.id !== "projectName" &&
         token.id !== "title" &&
@@ -2005,18 +1991,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 .filter((line) => line !== titleLine)
                 .flatMap((line) => withoutFolderItems(props.layout[line]))
                 .concat(
-                  (["pullRequest", "agents"] as const).flatMap((id) =>
-                    [...props.layout.top, ...props.layout.middle, ...props.layout.bottom].filter(
-                      (token) => endsOutline(token) && token.id === id,
-                    ),
+                  [...props.layout.top, ...props.layout.middle, ...props.layout.bottom].filter(
+                    endsOutline,
                   ),
                 ),
             ),
           },
           titleLine: "middle",
-          // The merged line keeps whenever any of the card's lines is kept. Outline rows always keep
-          // it, so the provider icon stays under the title.
-          keepLines: props.layout.keepLines.length > 0 || variant === "outline" ? ["bottom"] : [],
+          // The merged line keeps whenever any of the card's lines is kept.
+          keepLines: props.layout.keepLines.length > 0 ? ["bottom"] : [],
           hasContent: (token) => nodeFor(token) !== null,
         }
       : {
@@ -2460,6 +2443,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
           connected && "relative",
+          // Each level's line runs down from the machine icon above it.
           depth === 1 && "ps-7",
           depth === 2 && "ps-13",
           // A thread dragged on its own can land in another group, so it drops its tint.
@@ -2525,12 +2509,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 stacked
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
-                // Lines titles up with the folder name, past its chevron and icon.
-                outline
-                  ? "ps-3"
-                  : depth !== undefined
-                    ? "ps-2"
-                    : inFolder && captain === undefined && "ps-9",
+                outline ? "ps-2" : depth !== undefined && "ps-1.5",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2544,28 +2523,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={stacked ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-            {inFolder ? null : (
-              <span
-                className={cn(
-                  "flex shrink-0 items-center transition-opacity",
-                  (!props.isActive || variantAction === "unsettle") &&
-                    DIMMED_PROJECT_ICON_CLASS_NAME,
-                )}
-              >
-                {props.project ? (
-                  <ProjectFavicon
-                    project={props.project}
-                    fallbackProjects={projectIconFallbacks}
-                    className="size-4"
-                  />
-                ) : null}
-              </span>
-            )}
-            {outline || props.showsProject ? projectFavicon : null}
-            {draftIndicator}
+            <SidebarRowLead
+              machine={props.environmentLabel === null ? null : props.environmentMachine}
+              provider={providerEntry}
+              showProviderBadge={showInstanceBadge}
+              dimmed={variantAction === "unsettle" || (!inFolder && !props.isActive)}
+            />
+            {props.showsProject && !outline ? projectFavicon : null}
             {title}
+            {draftIndicator}
             {contextSize}
-            {outline ? (
+            {titleLineItems.length === 0 ? null : outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
                 {titleLineItems}
@@ -2577,6 +2545,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
+            {outline ? (
+              projectFavicon
+            ) : !inFolder && props.project ? (
+              <span
+                className={cn(
+                  "flex shrink-0 items-center transition-opacity",
+                  (!props.isActive || variantAction === "unsettle") &&
+                    DIMMED_PROJECT_ICON_CLASS_NAME,
+                )}
+              >
+                <ProjectFavicon
+                  project={props.project}
+                  fallbackProjects={projectIconFallbacks}
+                  className="size-4"
+                />
+              </span>
+            ) : null}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2588,7 +2573,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span
                 className={cn(
                   "relative ml-auto flex h-6 shrink-0 items-center justify-end",
-                  !outline && "min-w-8",
+                  !outline && !(inFolder && topStatus) && "min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
@@ -2616,21 +2601,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       {props.snoozeWakeLabelText}
                     </span>
-                  ) : captain?.leads && topStatus ? (
-                    <span className="text-xs">
-                      <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
-                    </span>
                   ) : (inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
-                    // Outline rows keep the room for the title and show the icon alone.
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-xs font-medium",
-                        topStatus.className,
-                      )}
-                    >
-                      <TopStatusIcon icon={topStatus.icon} className="size-3" />
-                      {outline ? null : topStatus.label}
+                    <span className="flex text-xs">
+                      <ThreadTopStatusLabel
+                        topStatus={topStatus}
+                        status={status}
+                        thread={thread}
+                        iconOnly
+                      />
                     </span>
                   ) : outline ? null : (
                     <span className="text-xs">
