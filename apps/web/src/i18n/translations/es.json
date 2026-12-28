@@ -5668,6 +5668,7 @@
   "dcfb78b72269e855": ["Continuó durante ", ["duration"]],
   "01d648b9b0fedad7": "Continuó",
   "5ede12d8455e7071": "Trabajo anterior",
+  "4e6d860e6d2e8c86": ["En ejecución: ", ["description"]],
   "01a5a4203bb508e0": ["Ejecutando ", ["program"]],
   "d0afd5296ea5b685": ["Falló ", ["program"]],
   "fa8fc2599c4baea4": ["Se rechazó ", ["program"]],

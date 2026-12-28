@@ -276,6 +276,12 @@ export function liveWorkEntryLabel(
     resolve,
   );
   if (toolPresentation) return toolPresentation.displayName;
+  const item = entry.structuredPayload;
+  const description =
+    item?.type === "command_execution" ? item.description?.trim().replace(/\s+/g, " ") : undefined;
+  if (description && status === "inProgress") {
+    return resolve(msg`Running: ${{ description }}`);
+  }
   const command = entry.command?.trim();
   if (command) {
     const program = commandProgramName(command, windowsHost);
