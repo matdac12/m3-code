@@ -1069,6 +1069,8 @@ type SidebarThreadRowProps = {
   captainDepth?: 1 | 2 | undefined;
   /** Second-level captain rows: the first level's line runs on past this row. */
   captainOuterRail?: boolean | undefined;
+  /** Folder rows from another project, listed under the captain that launched them. */
+  showsProject?: boolean | undefined;
   /** Outline and captain rows: the last row ends its connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -2559,7 +2561,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 ) : null}
               </span>
             )}
-            {outline ? projectFavicon : null}
+            {outline || props.showsProject ? projectFavicon : null}
             {draftIndicator}
             {title}
             {contextSize}

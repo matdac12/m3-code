@@ -307,8 +307,8 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 import {
-  arrangeCaptainFolder,
-  isCaptainThread,
+  arrangeLaunches,
+  isFromFolderProject,
   listCaptainRows,
   type CaptainFolderRow,
   captainMemberRank,
@@ -597,8 +597,6 @@ type FolderCaptainRow = CaptainFolderRow<EnvironmentThreadShell>;
 
 const NO_FOLDED_CAPTAINS: readonly string[] = [];
 const FOLDED_CAPTAINS_SCHEMA = Schema.Array(Schema.String);
-const NO_CAPTAINS: ReadonlyMap<string, FolderCaptain> = new Map();
-const NO_CAPTAIN_ROWS: ReadonlyMap<string, FolderCaptainRow> = new Map();
 
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
 function useSidebarThreads(input: {
@@ -800,65 +798,63 @@ function useSidebarThreads(input: {
   const settledFixed =
     settledCount === 1 && holdsOnlyRouteThread(settledThreads, shelfRouteThreadKey);
   const settledShelfExpanded = settledShelfOpen || settledFixed;
-  const foldersByProject =
+  const folderThreads =
+    folderGroups === null
+      ? EMPTY_THREADS
+      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).flatMap(
+          (folder) => folder.threads,
+        );
+  const launchers = useThreadLaunchers(folderThreads, connectedEnvironmentIds);
+  const statusOf = (thread: EnvironmentThreadShell) =>
+    resolveSidebarThreadStatus(
+      thread,
+      resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisits[threadShellKey(thread)]),
+      threadWokeAt(thread, { now: partition.snoozeNow }),
+      gt,
+    ).topStatus;
+  const rankOf = (thread: EnvironmentThreadShell) =>
+    captainMemberRank(statusOf(thread)?.icon ?? null);
+  const isRoute = (thread: EnvironmentThreadShell) => threadShellKey(thread) === routeRowThreadKey;
+  // A thread lists under the tracer that launched it, so it leaves its own project's folder.
+  const launchTree = arrangeLaunches(folderThreads, {
+    keyOf: threadShellKey,
+    rankOf,
+    launchers,
+    canLead: (launcher, thread) =>
+      launcher.environmentId === thread.environmentId ||
+      connectedEnvironmentIds.includes(launcher.environmentId),
+  });
+  const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty);
-  const launchers = useThreadLaunchers(
-    foldersByProject?.flatMap((folder) =>
-      folder.threads.some(isCaptainThread) ? folder.threads : [],
-    ) ?? EMPTY_THREADS,
-    connectedEnvironmentIds,
-  );
-  const projectFolders =
-    foldersByProject === null
-      ? null
-      : foldersByProject.map((folder) => {
+      : groupSidebarThreadsByProject(folderGroups, launchTree.tops, keepEmpty).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
           );
           const showAll = !collapsed && showAllFolderKeys.has(folder.group.projectKey);
-          const statusOf = (thread: EnvironmentThreadShell) =>
-            resolveSidebarThreadStatus(
-              thread,
-              resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisits[threadShellKey(thread)]),
-              threadWokeAt(thread, { now: partition.snoozeNow }),
-              gt,
-            ).topStatus;
-          const rankOf = (thread: EnvironmentThreadShell) =>
-            captainMemberRank(statusOf(thread)?.icon ?? null);
-          const led = arrangeCaptainFolder(folder.threads, {
-            keyOf: threadShellKey,
-            rankOf,
-            launcherOf: (thread) => launchers[threadShellKey(thread)],
-          });
-          if (led !== null) {
-            const leadKey = threadShellKey(led.lead);
+          const captains = new Map<string, FolderCaptain>();
+          const captainRows = new Map<string, FolderCaptainRow>();
+          const led = folder.threads.flatMap((lead) => {
+            const branches = launchTree.branchesOf.get(lead);
+            if (branches === undefined) return [];
+            const leadKey = threadShellKey(lead);
             const folded = foldedCaptains.includes(leadKey);
-            const isRoute = (thread: EnvironmentThreadShell) =>
-              threadShellKey(thread) === routeRowThreadKey;
             const isOpen = (thread: EnvironmentThreadShell) =>
               openedBranches.includes(threadShellKey(thread));
-            const captains = new Map<string, FolderCaptain>([
-              [
-                leadKey,
-                {
-                  leads: true,
-                  counts: folded
-                    ? countCaptainStatuses(
-                        led.branches
-                          .flatMap(({ head, workers }) => [head, ...workers])
-                          .map(statusOf),
-                      )
-                    : [],
-                  folded,
-                  foldable: led.branches.length > 0,
-                },
-              ],
-            ]);
-            // With the tracer or the folder closed, only the open thread lists, and it opens nothing.
-            for (const { head, workers } of folded || collapsed ? [] : led.branches) {
+            const members = branches.flatMap(({ head, workers }) => [head, ...workers]);
+            captains.set(leadKey, {
+              leads: true,
+              counts: folded ? countCaptainStatuses(members.map(statusOf)) : [],
+              folded,
+              foldable: branches.length > 0,
+            });
+            if (collapsed) {
+              const all = [lead, ...members];
+              return [{ threads: all.filter(isRoute), more: all.filter((one) => !isRoute(one)) }];
+            }
+            // With the tracer closed, only the open thread lists, and it opens nothing.
+            for (const { head, workers } of folded ? [] : branches) {
               if (workers.length === 0) continue;
               const open = isOpen(head);
               captains.set(threadShellKey(head), {
@@ -868,19 +864,8 @@ function useSidebarThreads(input: {
                 foldable: true,
               });
             }
-            if (collapsed) {
-              return {
-                group: folder.group,
-                collapsed,
-                captains,
-                captainRows: NO_CAPTAIN_ROWS,
-                threads: folder.threads.filter(isRoute),
-                hiddenThreads: folder.threads.filter((thread) => !isRoute(thread)),
-                canShowLess: false,
-              };
-            }
             const list = (limit: number) =>
-              listCaptainRows(led.branches, {
+              listCaptainRows(branches, {
                 folded,
                 limit,
                 isOpen,
@@ -889,33 +874,27 @@ function useSidebarThreads(input: {
               });
             const preview = list(PROJECT_FOLDER_PREVIEW_COUNT);
             const { rows } = showAll ? list(Number.POSITIVE_INFINITY) : preview;
-            return {
-              group: folder.group,
-              collapsed,
-              captains,
-              captainRows: new Map(rows.map((row) => [threadShellKey(row.thread), row])),
-              threads: [led.lead, ...rows.map(({ thread }) => thread)],
-              hiddenThreads: showAll ? EMPTY_THREADS : preview.more,
-              canShowLess: showAll && preview.more.length > 0,
-            };
-          }
+            for (const row of rows) captainRows.set(threadShellKey(row.thread), row);
+            return [{ threads: [lead, ...rows.map(({ thread }) => thread)], more: preview.more }];
+          });
+          const ledHidden = led.flatMap(({ more }) => more);
+          const own = folder.threads.filter((thread) => !launchTree.branchesOf.has(thread));
           // A closed folder previews nothing; either way the open thread stays listed.
           const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT;
-          const tail = folder.threads.slice(previewCount);
-          const hidden = tail.filter((thread) => threadShellKey(thread) !== routeRowThreadKey);
-          const listsAll = showAll || hidden.length === 0;
+          const tail = own.slice(previewCount);
+          const hidden = [...ledHidden, ...tail.filter((thread) => !isRoute(thread))];
           return {
             group: folder.group,
             collapsed,
-            captains: NO_CAPTAINS,
-            captainRows: NO_CAPTAIN_ROWS,
-            threads: listsAll
-              ? folder.threads
-              : [
-                  ...folder.threads.slice(0, previewCount),
-                  ...routeThreadOnly(tail, routeRowThreadKey),
-                ],
-            hiddenThreads: listsAll ? EMPTY_THREADS : hidden,
+            captains,
+            captainRows,
+            threads: [
+              ...led.flatMap((one) => one.threads),
+              ...(showAll
+                ? own
+                : [...own.slice(0, previewCount), ...routeThreadOnly(tail, routeRowThreadKey)]),
+            ],
+            hiddenThreads: showAll ? EMPTY_THREADS : hidden,
             canShowLess: showAll && hidden.length > 0,
           };
         });
@@ -4344,6 +4323,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       folderRow?: string,
                       captain?: FolderCaptain,
                       captainRow?: FolderCaptainRow,
+                      showsProject = false,
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -4385,6 +4365,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           captainDepth={captainRow?.depth}
                           captainOuterRail={captainRow?.outerRail}
+                          showsProject={showsProject}
                           lastInGroup={
                             captainRow?.last ??
                             (outline?.collapsed === true || outline?.members.at(-1) === thread)
@@ -4623,6 +4604,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 folderRow,
                                 folder.captains.get(threadShellKey(thread)),
                                 folder.captainRows.get(threadShellKey(thread)),
+                                !isFromFolderProject(thread, folder.group),
                               ),
                             );
                           }

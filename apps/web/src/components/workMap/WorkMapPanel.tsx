@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { part, plural, T, useGT, Var } from "gt-react";
@@ -21,9 +20,8 @@ import { vcsEnvironment } from "~/state/vcs";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { PageEmptyState } from "../PageEmptyState";
 import { groupSidebarThreadsByProject, listsOwnSidebarRow } from "../Sidebar.logic";
-import { arrangeCaptainFolder } from "../sidebar/captainFolders";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
-import { useThreadLaunchers } from "../sidebar/useThreadLaunchers";
+import { mayHaveLauncher, useThreadLaunchers } from "../sidebar/useThreadLaunchers";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
 import { SECTION_COLOR, WorkRow } from "./WorkMapDetails";
@@ -67,21 +65,13 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
   const now = `${nowMinute}:00.000Z`;
   const { threads: projectThreads, rootOf } = useTracerProject(threadRef);
   const connected = useConnectedEnvironmentIds();
-  const known = useThreadLaunchers(NO_THREADS, connected);
-  const traced = threadsToTrace(projectThreads, known, now);
+  const traced = threadsToTrace(projectThreads, now);
   const launchers = useThreadLaunchers(traced, connected);
   const tracerKey = scopedThreadKey(threadRef);
   const threadByKey = new Map(projectThreads.map((thread) => [threadShellKey(thread), thread]));
   const tracer = threadByKey.get(tracerKey);
-  const lead = arrangeCaptainFolder(
-    projectThreads.filter(
-      (thread) => thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now }),
-    ),
-    { keyOf: threadShellKey, rankOf: () => 0, launcherOf: () => null },
-  )?.lead;
-  const leadKey = lead === undefined ? null : threadShellKey(lead);
   const { cards, wrappedUp } = buildWorkCards({
-    threads: listTracerThreads({ tracerKey, leadKey, projectThreads, launchers }),
+    threads: listTracerThreads({ tracerKey, projectThreads, launchers }),
     launchers,
     now,
   });
@@ -114,10 +104,9 @@ export function WorkMapPanel({ threadRef }: { readonly threadRef: ScopedThreadRe
   );
 
   if (cards.length === 0 && wrappedUp.length === 0) {
-    // Only a tracer under the lead depends on who started what, and that is read once per thread.
-    const loading =
-      leadKey !== tracerKey &&
-      traced.some((thread) => launchers[threadShellKey(thread)] === undefined);
+    const loading = traced.some(
+      (thread) => mayHaveLauncher(thread) && launchers[threadShellKey(thread)] === undefined,
+    );
     return (
       <div className="flex h-full items-center px-5 py-12">
         <PageEmptyState

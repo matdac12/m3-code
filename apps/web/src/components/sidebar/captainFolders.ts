@@ -1,58 +1,53 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 
-/**
- * Captain cards: in project folders, a thread titled "TRACER…" leads its project and the project's
- * other threads list under it.
- */
+/** Captain cards: in project folders, a thread titled "TRACER…" lists the threads it launched. */
 export function isCaptainThread(thread: { readonly title: string }): boolean {
   return /^\s*tracer\b/i.test(thread.title);
 }
 
+interface CaptainOrder {
+  readonly title: string;
+  readonly createdAt: string;
+  readonly pinnedAt?: string | null | undefined;
+}
+
+/** Pinned captains first, then the oldest. */
+const byLead = (left: CaptainOrder, right: CaptainOrder) =>
+  Number(right.pinnedAt != null) - Number(left.pinnedAt != null) ||
+  Date.parse(left.createdAt) - Date.parse(right.createdAt);
+
 /** The captain that leads a project: pinned, else the oldest. */
-export function leadCaptain<
-  T extends {
-    readonly title: string;
-    readonly createdAt: string;
-    readonly pinnedAt?: string | null | undefined;
-  },
->(threads: readonly T[]): T | undefined {
-  return threads
-    .filter(isCaptainThread)
-    .toSorted(
-      (left, right) =>
-        Number(right.pinnedAt != null) - Number(left.pinnedAt != null) ||
-        Date.parse(left.createdAt) - Date.parse(right.createdAt),
-    )[0];
+export function leadCaptain<T extends CaptainOrder>(threads: readonly T[]): T | undefined {
+  return threads.filter(isCaptainThread).toSorted(byLead)[0];
 }
 
 /**
  * Takes captains out of Pinned so they list once, in their project. A captain whose project has no
  * folder here stays pinned, or it would not be listed at all.
  */
-export function liftPinnedCaptains<
-  T extends {
-    readonly title: string;
-    readonly environmentId: EnvironmentId;
-    readonly projectId: string;
-  },
->(
+export function liftPinnedCaptains<T extends ProjectRef & { readonly title: string }>(
   pinned: readonly T[],
-  folders: ReadonlyArray<{
-    readonly memberProjectRefs: ReadonlyArray<{
-      readonly environmentId: EnvironmentId;
-      readonly projectId: string;
-    }>;
-  }>,
+  folders: readonly ProjectFolder[],
 ): { readonly captains: readonly T[]; readonly pinned: readonly T[] } {
   const lifts = (thread: T) =>
-    isCaptainThread(thread) &&
-    folders.some((folder) =>
-      folder.memberProjectRefs.some(
-        (ref) => ref.environmentId === thread.environmentId && ref.projectId === thread.projectId,
-      ),
-    );
+    isCaptainThread(thread) && folders.some((folder) => isFromFolderProject(thread, folder));
   return { captains: pinned.filter(lifts), pinned: pinned.filter((thread) => !lifts(thread)) };
 }
+
+interface ProjectRef {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: string;
+}
+
+interface ProjectFolder {
+  readonly memberProjectRefs: readonly ProjectRef[];
+}
+
+/** False for a thread that lists in this folder only because a captain here launched it. */
+export const isFromFolderProject = (thread: ProjectRef, folder: ProjectFolder) =>
+  folder.memberProjectRefs.some(
+    (ref) => ref.environmentId === thread.environmentId && ref.projectId === thread.projectId,
+  );
 
 /** Rows that need the user, then new results, then busy rows, then the rest. */
 export function captainMemberRank(icon: string | null): number {
@@ -73,6 +68,19 @@ export function captainMemberRank(icon: string | null): number {
   }
 }
 
+/** By thread key, the key of the thread that launched it: null when none did, absent when unknown. */
+export type Launchers = Readonly<Record<string, string | null>>;
+
+/** The keys of every known thread above this one, the nearest first. */
+export function launcherKeys(key: string, launchers: Launchers): readonly string[] {
+  const keys: string[] = [];
+  for (let next = launchers[key]; next != null && next !== key; next = launchers[next]) {
+    if (keys.includes(next)) break;
+    keys.push(next);
+  }
+  return keys;
+}
+
 /** A thread under the captain, with the listed threads it launched itself. */
 export interface CaptainBranch<T> {
   readonly head: T;
@@ -80,62 +88,74 @@ export interface CaptainBranch<T> {
 }
 
 /**
- * The tree of a folder with a captain: every other thread hangs off it, and the ones a thread
- * launched hang off that thread. Two levels at most, so deeper launches join the second. The
- * captain is pinned, else the oldest, so a tracer it launches cannot take its place. Null when the
- * project has no captain, so its folder stays as it is.
+ * Hangs each thread under the captain that launched it, or that launched a thread above it, in
+ * whatever project that is. Two levels at most, so deeper launches join the second. The rest stay
+ * at the top: the captains nobody listed launched, then the other threads in their own order.
  */
-export function arrangeCaptainFolder<
-  T extends {
-    readonly title: string;
-    readonly createdAt: string;
-    readonly pinnedAt?: string | null | undefined;
-  },
->(
+export function arrangeLaunches<T extends CaptainOrder>(
   threads: readonly T[],
   options: {
     readonly keyOf: (thread: T) => string;
     readonly rankOf: (thread: T) => number;
-    /** The key of the thread that launched this one, when known. */
-    readonly launcherOf: (thread: T) => string | null | undefined;
+    readonly launchers: Launchers;
+    /** False while the launcher is out of reach of a thread it launched. */
+    readonly canLead: (launcher: T, thread: T) => boolean;
   },
-): { readonly lead: T; readonly branches: ReadonlyArray<CaptainBranch<T>> } | null {
-  const { keyOf, rankOf, launcherOf } = options;
-  const lead = leadCaptain(threads);
-  if (lead === undefined) return null;
-  const members = threads
-    .filter((thread) => thread !== lead)
-    .toSorted((left, right) => rankOf(left) - rankOf(right));
-  const memberByKey = new Map(members.map((thread) => [keyOf(thread), thread]));
-  const headOf = (thread: T): T => {
-    const seen = new Set([thread]);
-    let head = thread;
-    for (;;) {
-      const launcher = memberByKey.get(launcherOf(head) ?? "");
-      if (launcher === undefined) return head;
-      // A loop has no top, so its threads hang off the captain instead of vanishing.
-      if (seen.has(launcher)) return thread;
-      seen.add(launcher);
-      head = launcher;
-    }
+): {
+  readonly tops: readonly T[];
+  /** What hangs under each captain at the top. */
+  readonly branchesOf: ReadonlyMap<T, ReadonlyArray<CaptainBranch<T>>>;
+} {
+  const { keyOf, rankOf, launchers, canLead } = options;
+  const threadByKey = new Map(threads.map((thread) => [keyOf(thread), thread]));
+  /** The nearest listed thread above, past the settled and archived ones in between. */
+  const aboveOf = (thread: T): T | undefined => {
+    // A pin puts a captain at the top, whoever launched it.
+    if (isCaptainThread(thread) && thread.pinnedAt != null) return undefined;
+    return launcherKeys(keyOf(thread), launchers)
+      .map((key) => threadByKey.get(key))
+      .find((above) => above !== undefined && canLead(above, thread));
   };
-  const workersByHead = new Map<T, T[]>();
-  for (const thread of members) {
-    const head = headOf(thread);
-    const workers = workersByHead.get(head) ?? [];
-    if (head !== thread) workers.push(thread);
-    workersByHead.set(head, workers);
-  }
+  const placeOf = (thread: T): { readonly lead: T; readonly head: T } | null => {
+    const seen = new Set([thread]);
+    let place: { readonly lead: T; readonly head: T } | null = null;
+    let below = thread;
+    for (let above = aboveOf(thread); above !== undefined; above = aboveOf(above)) {
+      // A loop has no top, so its threads stay in their projects instead of vanishing.
+      if (seen.has(above)) return null;
+      seen.add(above);
+      if (isCaptainThread(above)) place = { lead: above, head: below };
+      below = above;
+    }
+    return place;
+  };
+  const places = new Map(threads.map((thread) => [thread, placeOf(thread)]));
+  const members = threads
+    .filter((thread) => places.get(thread) !== null)
+    .toSorted((left, right) => rankOf(left) - rankOf(right));
   const branchRank = ({ head, workers }: CaptainBranch<T>) =>
     workers.some((thread) => rankOf(thread) === 0) ? 0 : rankOf(head);
+  const tops = threads.filter((thread) => places.get(thread) === null);
+  const captains = tops.filter(isCaptainThread).toSorted(byLead);
   return {
-    lead,
-    branches: members
-      .flatMap((head) => {
-        const workers = workersByHead.get(head);
-        return workers === undefined ? [] : [{ head, workers }];
-      })
-      .toSorted((left, right) => branchRank(left) - branchRank(right)),
+    tops: [...captains, ...tops.filter((thread) => !isCaptainThread(thread))],
+    branchesOf: new Map(
+      captains.map((captain) => [
+        captain,
+        members
+          .filter((thread) => {
+            const place = places.get(thread);
+            return place?.lead === captain && place.head === thread;
+          })
+          .map((head) => ({
+            head,
+            workers: members.filter(
+              (thread) => thread !== head && places.get(thread)?.head === head,
+            ),
+          }))
+          .toSorted((left, right) => branchRank(left) - branchRank(right)),
+      ]),
+    ),
   };
 }
 

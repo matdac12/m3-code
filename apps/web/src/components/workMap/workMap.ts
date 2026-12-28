@@ -5,7 +5,7 @@ import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-st
 import { classifyToolActivity } from "@t3tools/shared/toolActivity";
 import * as DateTime from "effect/DateTime";
 
-import { isCaptainThread } from "../sidebar/captainFolders";
+import { isCaptainThread, launcherKeys, type Launchers } from "../sidebar/captainFolders";
 import { firstTextLine } from "../sidebar/useThreadAsk";
 
 type Shell = EnvironmentThreadShell;
@@ -68,57 +68,31 @@ const STATE_URGENCY: Record<WorkState, number> = {
   idle: 4,
 };
 
-/** The threads this tracer answers for: the whole project for its lead, else what it launched. */
+/** The threads of the project that this tracer launched, or that a thread below it did. */
 export function listTracerThreads(input: {
   readonly tracerKey: string;
-  readonly leadKey: string | null;
   readonly projectThreads: readonly Shell[];
-  readonly launchers: Readonly<Record<string, string | null>>;
+  readonly launchers: Launchers;
 }): readonly Shell[] {
-  const { tracerKey, leadKey, projectThreads, launchers } = input;
-  return projectThreads.filter((thread) => {
-    const key = threadShellKey(thread);
-    if (key === tracerKey) return false;
-    return leadKey === tracerKey || ancestorKeys(key, launchers).includes(tracerKey);
-  });
+  const { tracerKey, projectThreads, launchers } = input;
+  return projectThreads.filter((thread) =>
+    launcherKeys(threadShellKey(thread), launchers).includes(tracerKey),
+  );
 }
 
 /**
- * The threads whose launcher the map needs: open ones, today's finished ones and whoever launched
- * those. Each launcher costs a read of the thread, and a project can hold hundreds of old ones.
+ * The threads whose launcher the map needs: open ones and today's finished ones. Each launcher
+ * costs a read of the thread, and a project can hold hundreds of old ones.
  */
-export function threadsToTrace(
-  projectThreads: readonly Shell[],
-  launchers: Readonly<Record<string, string | null>>,
-  now: string,
-): readonly Shell[] {
-  const listed = projectThreads.filter(
+export function threadsToTrace(projectThreads: readonly Shell[], now: string): readonly Shell[] {
+  return projectThreads.filter(
     (thread) => thread.settledOverride !== "settled" || settledToday(thread, now),
   );
-  const keys = new Set(
-    listed.flatMap((thread) => {
-      const key = threadShellKey(thread);
-      return [key, ...ancestorKeys(key, launchers)];
-    }),
-  );
-  return projectThreads.filter((thread) => keys.has(threadShellKey(thread)));
 }
 
 const settledToday = (thread: Shell, now: string) =>
   thread.settledOverride === "settled" &&
   Date.parse(thread.settledAt ?? "") >= new Date(now).setHours(0, 0, 0, 0);
-
-function ancestorKeys(
-  key: string,
-  launchers: Readonly<Record<string, string | null>>,
-): readonly string[] {
-  const keys: string[] = [];
-  for (let next = launchers[key]; next != null && next !== key; next = launchers[next]) {
-    if (keys.includes(next)) break;
-    keys.push(next);
-  }
-  return keys;
-}
 
 const REVIEW_TITLE = /^(?:.*? · )?(?:\S+ )?review\b(?! fix)/i;
 const ISSUE_ID = /\b[A-Z][A-Z0-9]*-\d+\b/g;
@@ -164,7 +138,7 @@ function reviewedWorker(review: Shell, workers: readonly Shell[]): Shell | undef
 
 export function buildWorkCards(input: {
   readonly threads: readonly Shell[];
-  readonly launchers: Readonly<Record<string, string | null>>;
+  readonly launchers: Launchers;
   readonly now: string;
 }): { readonly cards: readonly WorkCard[]; readonly wrappedUp: readonly Shell[] } {
   const byAge = input.threads.toSorted(
@@ -222,7 +196,7 @@ export function buildWorkCards(input: {
         Date.parse(ranAt) > Date.parse(reviews[0].createdAt),
       state: threadWorkState(source),
       source,
-      ancestors: ancestorKeys(key, input.launchers),
+      ancestors: launcherKeys(key, input.launchers),
     };
   });
   return { cards, wrappedUp };
