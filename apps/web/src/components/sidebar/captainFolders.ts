@@ -98,7 +98,7 @@ export function arrangeLaunches<T extends CaptainOrder>(
     readonly keyOf: (thread: T) => string;
     readonly rankOf: (thread: T) => number;
     readonly launchers: Launchers;
-    /** False while the launcher's machine is away. */
+    /** False while the launcher's machine is not connected. */
     readonly canLead: (launcher: T) => boolean;
   },
 ): {

@@ -317,7 +317,6 @@ import {
   type CaptainCount,
 } from "./sidebar/captainFolders";
 import { SidebarWaitingRow } from "./sidebar/SidebarWaitingRow";
-import { useAwayEnvironmentIds } from "./sidebar/useAwayEnvironmentIds";
 import { useThreadLaunchers } from "./sidebar/useThreadLaunchers";
 import {
   draftTerminalLabel,
@@ -805,7 +804,6 @@ function useSidebarThreads(input: {
       : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).flatMap(
           (folder) => folder.threads,
         );
-  const awayEnvironmentIds = useAwayEnvironmentIds();
   const launchers = useThreadLaunchers(folderThreads, connectedEnvironmentIds);
   const statusOf = (thread: EnvironmentThreadShell) =>
     resolveSidebarThreadStatus(
@@ -822,7 +820,10 @@ function useSidebarThreads(input: {
     keyOf: threadShellKey,
     rankOf,
     launchers,
-    canLead: (launcher) => !awayEnvironmentIds.includes(launcher.environmentId),
+    // Before the first machine connects, the cached tree stays whole.
+    canLead: (launcher) =>
+      connectedEnvironmentIds.length === 0 ||
+      connectedEnvironmentIds.includes(launcher.environmentId),
   });
   const projectFolders =
     folderGroups === null

@@ -50,7 +50,11 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
-import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
+import {
+  useConnectedEnvironmentIds,
+  useEnvironmentIdentities,
+  usePrimaryEnvironmentId,
+} from "../state/environments";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -62,7 +66,6 @@ import { SidebarChromeFooter } from "./sidebar/SidebarChrome";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
-import { useAwayEnvironmentIds } from "./sidebar/useAwayEnvironmentIds";
 import { SidebarProvider } from "./ui/sidebar";
 
 vi.mock(import("../state/olderSettledShelf"), async (original) => {
@@ -76,7 +79,6 @@ vi.mock("../hooks/useHandleNewThread", { spy: true });
 vi.mock("../hooks/useNowMinute", { spy: true });
 vi.mock("../hooks/useThreadRouteTarget", { spy: true });
 vi.mock("./sidebar/SidebarThreadRow", { spy: true });
-vi.mock("./sidebar/useAwayEnvironmentIds", { spy: true });
 vi.mock("../state/session", { spy: true });
 vi.mock("../state/use-orchestration-command", { spy: true });
 vi.mock("../localApi", { spy: true });
@@ -209,8 +211,7 @@ describe("sidebar captain cards", () => {
       routeDraftId: null,
       routeThreadRef: null,
     });
-    vi.mocked(useAwayEnvironmentIds).mockReturnValue([]);
-    stack.defer(() => vi.mocked(useAwayEnvironmentIds).mockReset());
+    stack.defer(() => vi.mocked(useConnectedEnvironmentIds).mockReset());
     const sidebar = () => (
       <SidebarProvider>
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
@@ -238,8 +239,8 @@ describe("sidebar captain cards", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show threads" }));
     await vi.waitFor(() => expect(titles()).toHaveLength(6));
 
-    // Once the tracer's machine is away, its workers go back to their own projects.
-    vi.mocked(useAwayEnvironmentIds).mockReturnValue([bakery.environmentId]);
+    // While only another machine is connected, the workers go back to their own projects.
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([EnvironmentId.make("elsewhere")]);
     await screen.rerender(sidebar());
     await vi.waitFor(() =>
       expect(document.querySelector("[aria-label='Hide threads']")).toBeNull(),
