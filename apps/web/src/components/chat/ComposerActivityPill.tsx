@@ -62,7 +62,8 @@ import { toSubagentElapsedInput } from "./threadSubagentsPanel.logic";
 import { runningStep, useSettledStep } from "./composerActivityStep";
 import { stepLabel } from "./turnDetailAnnouncement";
 import type { ComposerLimitNotice } from "./UsageLimitRecoveryBanner";
-import { ActivitySpinner, measurePill } from "./ComposerActivityPillParts";
+import { ActivityMark } from "./ActivityMark";
+import { measurePill } from "./ComposerActivityPillParts";
 import "./ComposerActivityPill.css";
 
 export interface ComposerActivity {
@@ -667,7 +668,7 @@ export function ComposerActivityPill({
   ) : attention ? (
     attention.icon
   ) : (
-    <ActivitySpinner />
+    <ActivityMark kind={(label === fallback && current?.mark) || "work"} />
   );
   const shown = face.kind !== "none";
   const prompt = question && request?.questions[question.questionIndex];

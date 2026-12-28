@@ -1,11 +1,6 @@
-import {
-  CircleDashedIcon,
-  CircleDotDashedIcon,
-  CircleSlashIcon,
-  HourglassIcon,
-  UnplugIcon,
-} from "~/classicIcons";
+import { CircleDotDashedIcon, CircleSlashIcon, HourglassIcon, UnplugIcon } from "~/classicIcons";
 import { cn } from "~/lib/utils";
+import { WorkingMark } from "../chat/ActivityMark";
 import {
   AlarmClockFilledIcon,
   CircleAlertFilledIcon,
@@ -19,7 +14,7 @@ import {
 /** Rows show these without a word, so no two statuses may differ by color alone. */
 const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
-  working: CircleDashedIcon,
+  working: WorkingMark,
   waiting: CircleDotDashedIcon,
   input: CircleHelpFilledIcon,
   action: UserAlertFilledIcon,

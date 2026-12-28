@@ -19,6 +19,7 @@ This is unofficial. It is based on T3 Code's source code, and it is not affiliat
 - **Waiting page.** Everything that needs your answer, in one place: questions, approvals, failures, new replies in threads you talk with, and the decisions, tests and tasks each tracer keeps for you in `~/.t3/waiting`.
 - **Cloud workers.** The workers a tracer runs on claude.ai list under it in the sidebar, each with its status and a short summary. A click opens the session. The tracer keeps the list in `~/.t3/cloud-workers`.
 - **Step names.** The bubble above the text box names what the agent is doing, for example "Running: Run the web tests", instead of "Working".
+- **Moving marks.** The bubble has a small mark that moves differently for thinking, looking things up, running a command and editing. The ring on a working row in the sidebar turns. They stand still when your system asks for less motion.
 - **Context size.** A tracer's row shows how many tokens its context holds.
 - **Fixes for see-through themes**, such as [Cloudbreaker](INSTALL.md#cloudbreaker-theme).
 

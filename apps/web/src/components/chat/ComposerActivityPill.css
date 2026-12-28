@@ -434,7 +434,18 @@
   border-radius: 3px;
   transform-origin: 50% 7.5px;
 }
-[data-activity="main"]:has([data-activity="spark"]) {
+/* Step marks. On its own layer, a tick repaints only the mark. */
+[data-activity="mark"] {
+  display: block;
+  color: color-mix(in srgb, var(--foreground) 80%, var(--background));
+}
+[data-activity="main"] > [data-activity="mark"] svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  will-change: transform;
+}
+[data-activity="main"]:has([data-activity="spark"], [data-activity="mark"]) {
   padding-inline-start: 15px;
 }
 [data-activity="elapsed"] {
