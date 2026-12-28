@@ -16,6 +16,7 @@ This is unofficial. It is based on T3 Code's source code, and it is not affiliat
 - **Captain threads.** A thread whose title starts with "TRACER" leads its project in the sidebar, with the threads it launched as branches below it.
 - **Work map.** A side panel that shows where each of a tracer's workers stands, through review, fixes and merge.
 - **Waiting page.** Everything that needs your answer, in one place: questions, approvals, failures, new replies in threads you talk with, and the decisions, tests and tasks each tracer keeps for you in `~/.t3/waiting`.
+- **Context size.** A tracer's row shows how many tokens its context holds.
 - **Fixes for see-through themes**, such as [Cloudbreaker](INSTALL.md#cloudbreaker-theme).
 
 ## What refurnish changes
