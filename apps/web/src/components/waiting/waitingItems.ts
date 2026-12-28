@@ -1,121 +1,36 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedProjectKey } from "@t3tools/client-runtime/environment";
-import { request } from "@t3tools/client-runtime/rpc";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import { createEnvironmentQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
-import {
-  type EnvironmentId,
-  FILESYSTEM_METADATA_BATCH_LIMIT,
-  type ProjectId,
-  WS_METHODS,
-} from "@t3tools/contracts";
-import * as Arr from "effect/Array";
-import * as Effect from "effect/Effect";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../../connection/catalog";
-import { connectionAtomRuntime } from "../../connection/runtime";
 import {
   readLocalStorageValue,
   useLocalStorage,
   writeLocalStorageValue,
 } from "../../hooks/useLocalStorage";
-import { subscribeDocumentReturn } from "../../lib/documentActivity";
 import { environmentProjects } from "../../state/projects";
 import { environmentShell } from "../../state/shell";
-import { environmentThreadShells } from "../../state/threads";
-import { isCaptainThread } from "../sidebar/captainFolders";
+import { createProjectFilesAtomFamily } from "./projectFiles";
 import {
   BROKEN_WAITING_LIST,
   parseWaitingList,
-  WAITING_LIST_MAX_BYTES,
   waitingListPath,
   type WaitingItem,
   type WaitingList,
 } from "./waitingLists";
 
-const readList = (projectId: ProjectId) =>
-  request(WS_METHODS.projectsReadFile, {
-    cwd: "~",
-    relativePath: waitingListPath(projectId),
-    allowMissing: true,
-  }).pipe(
-    Effect.map((file): WaitingList | null =>
-      file.exists === false ? null : parseWaitingList(file.contents),
-    ),
-    Effect.catchTags({ ProjectReadFileError: () => Effect.succeed(BROKEN_WAITING_LIST) }),
-  );
-
-const windowFocusAtom = Atom.make((get) => {
-  let count = 0;
-  get.addFinalizer(subscribeDocumentReturn(() => get.setSelf(++count)));
-  return count;
-}).pipe(Atom.withLabel("web-waiting-window-focus"));
-
-/** Changes when the window gets focus and when a tracer on the machine finishes a run. */
-const refreshSignal = Atom.family((environmentId: EnvironmentId) => {
-  // A run that starts keeps the time of the one before, so it reads nothing.
-  const ends = new Map<string, string>();
-  return Atom.make((get) => {
-    for (const thread of get(environmentThreadShells.quietThreadShellsAtom)) {
-      const end = thread.latestRun?.completedAt;
-      if (end && thread.environmentId === environmentId && isCaptainThread(thread)) {
-        ends.set(thread.id, end);
-      }
-    }
-    return [get(windowFocusAtom), ...ends.values()].join(" ");
-  });
-});
-
-interface ProjectIds {
-  readonly projectIds: readonly ProjectId[];
-}
-interface ProjectIdsTarget {
-  readonly environmentId: EnvironmentId;
-  readonly input: ProjectIds;
-}
-
-/** The lists on one machine, by project. Most projects have none, so one request finds which do. */
-const machineLists = createEnvironmentQueryAtomFamily(connectionAtomRuntime, {
+const machineLists = createProjectFilesAtomFamily({
   label: "web-waiting-lists",
-  staleTimeMs: 0,
-  onAnswer: (
-    { environmentId, input }: ProjectIdsTarget,
-    lists: Readonly<Record<string, WaitingList>>,
-  ) => Effect.sync(() => forgetClosedAnswers(environmentId, input.projectIds, lists)),
-  refreshTrigger: ({ environmentId }: ProjectIdsTarget) => refreshSignal(environmentId),
-  execute: Effect.fnUntraced(
-    function* ({ projectIds }: ProjectIds) {
-      const lists: Record<string, WaitingList> = {};
-      for (const batch of Arr.chunksOf(projectIds, FILESYSTEM_METADATA_BATCH_LIMIT)) {
-        const { entries } = yield* request(WS_METHODS.filesystemGetMetadata, {
-          paths: batch.map(waitingListPath),
-        });
-        yield* Effect.forEach(
-          batch.flatMap((projectId, index) => {
-            const file = entries[index];
-            return file ? [{ projectId, file }] : [];
-          }),
-          Effect.fnUntraced(function* ({ projectId, file }) {
-            const list =
-              file.kind !== "file" || (file.byteLength ?? 0) > WAITING_LIST_MAX_BYTES
-                ? BROKEN_WAITING_LIST
-                : yield* readList(projectId);
-            if (list !== null) lists[projectId] = list;
-          }),
-          { concurrency: 4, discard: true },
-        );
-      }
-      return lists;
-    },
-    // A connection that may not read files has no lists to show.
-    Effect.catchTags({
-      EnvironmentAuthorizationError: () => Effect.succeed<Record<string, WaitingList>>({}),
-    }),
-  ),
+  pathOf: waitingListPath,
+  parse: parseWaitingList,
+  broken: BROKEN_WAITING_LIST,
+  onAnswer: ({ environmentId, input }, lists) =>
+    forgetClosedAnswers(environmentId, input.projectIds, lists),
 });
 
 export interface ListedItem {

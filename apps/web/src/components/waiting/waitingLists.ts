@@ -33,10 +33,8 @@ export interface WaitingList {
 }
 
 export const BROKEN_WAITING_LIST: WaitingList = { items: [], tracer: null, broken: true };
-export const WAITING_LIST_MAX_BYTES = 256 * 1024;
 const MAX_ITEMS = 100;
 
-/** The server resolves `~`, so this reaches the home folder of whichever machine it runs on. */
 export const waitingListPath = (projectId: string) =>
   `~/.t3/waiting/${encodeURIComponent(projectId)}.json`;
 
@@ -63,13 +61,13 @@ const decodeItem = Schema.decodeUnknownOption(
   }),
 );
 
-function plainText(value: unknown, maxLength: number): string | null {
+export function plainText(value: unknown, maxLength: number): string | null {
   if (typeof value !== "string") return null;
   const text = value.replace(/\s+/g, " ").trim();
   return text === "" ? null : truncateEnd(text, maxLength);
 }
 
-function webLink(value: unknown): string | null {
+export function webLink(value: unknown): string | null {
   const url = typeof value === "string" ? parseUrl(value) : null;
   if (url === null) return null;
   const isWeb = url.protocol === "https:" || url.protocol === "http:";
