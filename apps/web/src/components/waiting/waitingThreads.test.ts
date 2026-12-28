@@ -24,6 +24,10 @@ const thread = (title: string, extra: Parameters<typeof makeThreadFixture>[0] = 
     title,
     ...extra,
   });
+const launchedByAgent = (title: string, extra: Parameters<typeof thread>[1] = {}) => {
+  const launched = thread(title, extra);
+  return { ...launched, source: { ...launched.source, createdBy: "agent" as const } };
+};
 const list = (threads: ReturnType<typeof thread>[]) =>
   listWaitingThreads(threads, now).map((item) => `${item.kind}: ${item.ref.threadId}`);
 
@@ -32,13 +36,28 @@ describe("threads waiting on the user", () => {
     expect(
       list([
         thread("TRACER", ended(2)),
-        thread("worker", ended(3)),
+        launchedByAgent("worker", ended(3)),
         thread("asks", { hasPendingUserInput: true, pendingUserInputAt: at(1) }),
         thread("approves", { hasPendingApprovals: true, pendingUserInputAt: at(9) }),
         thread("TRACER read", { ...ended(4), lastVisitedAt: at(1) }),
         thread("idle"),
       ]),
     ).toEqual(["blocked: approves", "reply: TRACER", "blocked: asks"]);
+  });
+
+  it("lists a reply in a thread the user started or wrote to last", () => {
+    const wrote = { latestUserMessageAt: at(9), latestUserAuthoredMessageAt: at(9) };
+    const relayed = { latestUserMessageAt: at(8), latestUserAuthoredMessageAt: at(9) };
+    expect(
+      list([
+        thread("started", ended(5)),
+        thread("started and read", { ...ended(5), lastVisitedAt: at(1) }),
+        launchedByAgent("answered", { ...ended(4), ...wrote }),
+        launchedByAgent("relayed", { ...ended(3), ...relayed }),
+        // An older server does not say who wrote, and a worker must not show up for that.
+        launchedByAgent("unknown author", { ...ended(2), latestUserMessageAt: at(9) }),
+      ]),
+    ).toEqual(["talk: started", "talk: answered"]);
   });
 
   it("hides a sub-tracer's report while its tracer is open, unless the user wrote last", () => {

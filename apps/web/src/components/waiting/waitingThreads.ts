@@ -19,7 +19,7 @@ import { environmentThreadShells } from "../../state/threads";
 import { listsOwnSidebarRow } from "../Sidebar.logic";
 import { isCaptainThread } from "../sidebar/captainFolders";
 
-export type WaitingKind = "blocked" | "reply" | "failed";
+export type WaitingKind = "blocked" | "reply" | "talk" | "failed";
 
 export interface WaitingThread {
   readonly key: string;
@@ -37,12 +37,24 @@ export const planIsReady = (
   thread: Pick<EnvironmentThreadShell, "interactionMode" | "hasActionableProposedPlan">,
 ) => thread.interactionMode === "plan" && thread.hasActionableProposedPlan;
 
+/** The user started it or wrote its last message. False when an older server does not say who wrote. */
+const talksWithUser = (
+  thread: Pick<
+    EnvironmentThreadShell,
+    "source" | "latestUserMessageAt" | "latestUserAuthoredMessageAt"
+  >,
+) =>
+  thread.source.createdBy === "user" ||
+  (thread.latestUserAuthoredMessageAt !== undefined && userWroteLast(thread));
+
 /**
  * Why a thread waits on the user, or null. Workers report to their tracer, so a finished one is not
- * waiting; a tracer reports to the user, so its unread reply is. A plan waits until it is decided on.
+ * waiting. A tracer reports to the user and a conversation answers them, so their unread replies are.
+ * A plan waits until it is decided on.
  */
 export function waitingKind(
   thread: Parameters<typeof resolveThreadListRowStatus>[0] &
+    Parameters<typeof talksWithUser>[0] &
     Pick<EnvironmentThreadShell, "title" | "interactionMode" | "hasActionableProposedPlan">,
 ): WaitingKind | null {
   switch (resolveThreadListRowStatus(thread)) {
@@ -56,12 +68,18 @@ export function waitingKind(
       return "failed";
     case "ready":
       if (planIsReady(thread)) return "blocked";
-      return isCaptainThread(thread) && hasUnseenCompletion(thread) ? "reply" : null;
+      return unreadReplyKind(thread);
     case "waiting":
-      return isCaptainThread(thread) && hasUnseenCompletion(thread) ? "reply" : null;
+      return unreadReplyKind(thread);
     default:
       return null;
   }
+}
+
+function unreadReplyKind(thread: Parameters<typeof waitingKind>[0]): WaitingKind | null {
+  if (!hasUnseenCompletion(thread)) return null;
+  if (isCaptainThread(thread)) return "reply";
+  return talksWithUser(thread) ? "talk" : null;
 }
 
 function waitingSince(
@@ -90,6 +108,7 @@ function waitingSince(
         thread.updatedAt
       );
     case "reply":
+    case "talk":
       return run?.completedAt ?? thread.updatedAt;
   }
 }
@@ -131,7 +150,9 @@ export function listWaitingThreads(
 }
 
 // Agents write in the user role too. Older servers do not tell them apart, so their replies all count.
-const userWroteLast = (thread: EnvironmentThreadShell) =>
+const userWroteLast = (
+  thread: Pick<EnvironmentThreadShell, "latestUserMessageAt" | "latestUserAuthoredMessageAt">,
+) =>
   thread.latestUserAuthoredMessageAt === undefined ||
   (thread.latestUserAuthoredMessageAt !== null &&
     thread.latestUserAuthoredMessageAt === thread.latestUserMessageAt);
@@ -153,7 +174,7 @@ export function withoutSubtracerReports(
   );
 }
 
-const canWait = (thread: EnvironmentThreadShell) =>
+export const canWait = (thread: EnvironmentThreadShell) =>
   thread.archivedAt === null && thread.settledOverride !== "settled" && listsOwnSidebarRow(thread);
 
 export const byLongestWait = (left: WaitingThread, right: WaitingThread) =>

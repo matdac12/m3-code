@@ -8,6 +8,23 @@ export function isCaptainThread(thread: { readonly title: string }): boolean {
   return /^\s*tracer\b/i.test(thread.title);
 }
 
+/** The captain that leads a project: pinned, else the oldest. */
+export function leadCaptain<
+  T extends {
+    readonly title: string;
+    readonly createdAt: string;
+    readonly pinnedAt?: string | null | undefined;
+  },
+>(threads: readonly T[]): T | undefined {
+  return threads
+    .filter(isCaptainThread)
+    .toSorted(
+      (left, right) =>
+        Number(right.pinnedAt != null) - Number(left.pinnedAt != null) ||
+        Date.parse(left.createdAt) - Date.parse(right.createdAt),
+    )[0];
+}
+
 /**
  * Takes captains out of Pinned so they list once, in their project. A captain whose project has no
  * folder here stays pinned, or it would not be listed at all.
@@ -84,13 +101,7 @@ export function arrangeCaptainFolder<
   },
 ): { readonly lead: T; readonly branches: ReadonlyArray<CaptainBranch<T>> } | null {
   const { keyOf, rankOf, launcherOf } = options;
-  const lead = threads
-    .filter(isCaptainThread)
-    .toSorted(
-      (left, right) =>
-        Number(right.pinnedAt != null) - Number(left.pinnedAt != null) ||
-        Date.parse(left.createdAt) - Date.parse(right.createdAt),
-    )[0];
+  const lead = leadCaptain(threads);
   if (lead === undefined) return null;
   const members = threads
     .filter((thread) => thread !== lead)

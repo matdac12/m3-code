@@ -13,6 +13,9 @@ import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { useWaitingThreads } from "./useWaitingThreads";
 import { WaitingCard } from "./WaitingCard";
+import { draftedItems, WaitingItemCard } from "./WaitingItemCard";
+import { isWithdrawn, type ListedItem, useWaitingItems } from "./waitingItems";
+import type { WaitingItemKind } from "./waitingLists";
 import {
   byLongestWait,
   machineCoverageAtom,
@@ -21,50 +24,59 @@ import {
 } from "./waitingThreads";
 
 const cardKey = (item: WaitingThread) => `${item.kind}:${item.key}`;
+const itemKey = (item: ListedItem) => item.key;
 
 export function WaitingPage() {
   const gt = useGT();
   const waiting = useWaitingThreads();
   const { checked, behind } = useAtomValue(machineCoverageAtom);
   const multipleMachines = useEnvironments().environments.length > 1;
-  // A tracer can start working or ask something while the user types to it. The reply they write
-  // keeps its card until it is sent or cleared.
-  const [writing, setWriting] = useState<ReadonlyMap<string, WaitingThread>>(new Map());
-  const listed = new Set(waiting.map(cardKey));
-  const threads = [
-    ...waiting,
-    ...[...writing.values()].filter((item) => !listed.has(cardKey(item))),
-  ].toSorted(byLongestWait);
+  const lists = useWaitingItems("page");
+  const [keptThreads, onWritingThread] = useKeptWhileWriting(waiting, cardKey);
+  const threads = keptThreads.toSorted(byLongestWait);
+  const [items, onWritingItem] = useKeptWhileWriting(lists.items, itemKey, draftedItems);
   const blocked = new Set(waiting.flatMap((item) => (item.kind === "blocked" ? [item.key] : [])));
-  const listRef = useFocusAfterRemoval(threads.map(cardKey).join(" "));
-  const section = (kind: WaitingKind, title: ReactNode) => {
-    const items = threads.filter((item) => item.kind === kind);
-    return items.length === 0 ? null : (
-      <section className="flex flex-col gap-2">
-        <h2 className="flex items-baseline gap-1.5 text-sm text-muted-foreground">
-          {title}
-          <span className="text-xs tabular-nums">{items.length}</span>
-        </h2>
-        {items.map((item) => (
+  const listRef = useFocusAfterRemoval(
+    [...threads.map(cardKey), ...items.map((item) => `${item.key}:${item.answer !== null}`)].join(
+      " ",
+    ),
+  );
+  const count = waiting.length + lists.open;
+  const allChecked = checked && lists.checked;
+  const notes =
+    allChecked && behind.length + lists.unreadable.length > 0 ? (
+      <CoverageNotes behind={behind} unreadable={lists.unreadable} />
+    ) : null;
+  const threadSection = (kind: WaitingKind, title: ReactNode) => (
+    <Section title={title}>
+      {threads
+        .filter((item) => item.kind === kind)
+        .map((item) => (
           <WaitingCard
             key={item.key}
             item={item}
             showMachine={multipleMachines}
             blocked={blocked.has(item.key)}
-            onWriting={(isWriting) =>
-              setWriting((current) => {
-                if (!isWriting && !current.has(item.key)) return current;
-                const next = new Map(current);
-                if (isWriting) next.set(item.key, item);
-                else next.delete(item.key);
-                return next;
-              })
-            }
+            onWriting={(isWriting) => onWritingThread(item, isWriting)}
           />
         ))}
-      </section>
-    );
-  };
+    </Section>
+  );
+  const itemSection = (kind: WaitingItemKind, title: ReactNode) => (
+    <Section title={title}>
+      {items
+        .filter(({ item }) => item.kind === kind)
+        .map((item) => (
+          <WaitingItemCard
+            key={item.key}
+            listed={item}
+            withdrawn={isWithdrawn(lists, item)}
+            showMachine={multipleMachines}
+            onWriting={(isWriting) => onWritingItem(item, isWriting)}
+          />
+        ))}
+    </Section>
+  );
   return (
     <SidebarInset
       {...workspaceAreaProps("waiting", 1, gt`Waiting on you`)}
@@ -82,46 +94,49 @@ export function WaitingPage() {
         </WorkspacePageHeader>
         <p role="status" className="sr-only">
           {gt`${plural(
-            { count: waiting.length },
+            { count },
             {
-              one: part`${{ count: waiting.length }} thread is waiting on you`,
-              other: part`${{ count: waiting.length }} threads are waiting on you`,
+              one: part`${{ count }} thing is waiting on you`,
+              other: part`${{ count }} things are waiting on you`,
             },
           )}`}
         </p>
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
-          {threads.length === 0 ? (
+          {threads.length + items.length === 0 ? (
             <div className="flex min-h-full items-center px-5 py-12">
               <PageEmptyState
                 icon={<InboxIcon />}
                 title={
-                  !checked ? (
+                  !allChecked ? (
                     <T>Checking your machines…</T>
                   ) : behind.length > 0 ? (
                     <T>Nothing is waiting on the machines in reach</T>
+                  ) : lists.unreadable.length > 0 ? (
+                    <T>Nothing else is waiting on you</T>
                   ) : (
                     <T>Nothing is waiting on you</T>
                   )
                 }
                 description={
-                  checked && behind.length > 0 ? (
-                    <BehindNote machines={behind} />
-                  ) : (
-                    <T>Questions, approvals, failures and new tracer replies show up here.</T>
+                  notes ?? (
+                    <T>
+                      Questions, approvals, failures, new replies and what your tracers ask of you
+                      show up here.
+                    </T>
                   )
                 }
               />
             </div>
           ) : (
             <WorkspacePageContainer>
-              {checked && behind.length > 0 ? (
-                <p className="text-xs text-warning-foreground">
-                  <BehindNote machines={behind} />
-                </p>
-              ) : null}
-              {section("blocked", <T>Waiting for your answer</T>)}
-              {section("reply", <T>Your tracers replied</T>)}
-              {section("failed", <T>Failed</T>)}
+              {notes ? <p className="text-xs text-warning-foreground">{notes}</p> : null}
+              {threadSection("blocked", <T>Waiting for your answer</T>)}
+              {itemSection("decide", <T>Decide</T>)}
+              {itemSection("try", <T>Try now</T>)}
+              {itemSection("do", <T>Only you can do</T>)}
+              {threadSection("reply", <T>Your tracers replied</T>)}
+              {threadSection("talk", <T>Threads you are talking with</T>)}
+              {threadSection("failed", <T>Failed</T>)}
             </WorkspacePageContainer>
           )}
         </div>
@@ -130,11 +145,59 @@ export function WaitingPage() {
   );
 }
 
-function BehindNote({ machines }: { readonly machines: readonly string[] }) {
+function Section(props: { readonly title: ReactNode; readonly children: readonly ReactNode[] }) {
+  return props.children.length === 0 ? null : (
+    <section className="flex flex-col gap-2">
+      <h2 className="flex items-baseline gap-1.5 text-sm text-muted-foreground">
+        {props.title}
+        <span className="text-xs tabular-nums">{props.children.length}</span>
+      </h2>
+      {props.children}
+    </section>
+  );
+}
+
+/**
+ * A thread can start working, or a tracer can drop an item, while the user types to it. What they
+ * write keeps its card until it is sent or cleared.
+ */
+function useKeptWhileWriting<Item>(
+  items: readonly Item[],
+  keyOf: (item: Item) => string,
+  drafted: () => ReadonlyMap<string, Item> = () => new Map(),
+) {
+  const [writing, setWriting] = useState(drafted);
+  const listed = new Set(items.map(keyOf));
+  const kept = [...writing].flatMap(([key, item]) => (listed.has(key) ? [] : [item]));
+  const onWriting = (item: Item, isWriting: boolean) =>
+    setWriting((current) => {
+      const key = keyOf(item);
+      if (isWriting ? current.get(key) === item : !current.has(key)) return current;
+      const next = new Map(current);
+      if (isWriting) next.set(key, item);
+      else next.delete(key);
+      return next;
+    });
+  return [[...items, ...kept], onWriting] as const;
+}
+
+function CoverageNotes(props: {
+  readonly behind: readonly string[];
+  readonly unreadable: readonly string[];
+}) {
   return (
-    <T>
-      Not connected to <Var>{machines.join(", ")}</Var>. Something there may be waiting too.
-    </T>
+    <>
+      {props.behind.length > 0 ? (
+        <T>
+          Not connected to <Var>{props.behind.join(", ")}</Var>. Something there may be waiting too.
+        </T>
+      ) : null}{" "}
+      {props.unreadable.length > 0 ? (
+        <T>
+          Part of the tracer's list could not be read for <Var>{props.unreadable.join(", ")}</Var>.
+        </T>
+      ) : null}
+    </>
   );
 }
 
