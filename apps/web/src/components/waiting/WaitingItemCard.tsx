@@ -23,17 +23,22 @@ import { Textarea } from "../ui/textarea";
 import { useSendKey } from "./useSendKey";
 import { BodyText, ErrorText, isLive, NoteText, threadRefOf } from "./WaitingAsks";
 import { type AnswerableItem, rememberSentAnswer, sentAnswer } from "./waitingItems";
-import { answerMessage, writtenAnswer } from "./waitingLists";
+import { answerCommandId, answerMessage, writtenAnswer } from "./waitingLists";
 import { canWait } from "./waitingThreads";
 
 /** Answers being written, kept when the page closes. */
 const drafts = new Map<string, { readonly listed: AnswerableItem; readonly text: string }>();
+
+/** Questions answered again on purpose, or after a failure. The server would drop a repeated id. */
+const answeredAgain = new Set<string>();
 
 export const draftedItems = (): ReadonlyMap<string, AnswerableItem> =>
   new Map([...drafts].map(([key, { listed }]) => [key, listed]));
 
 export function WaitingItemCard(props: {
   listed: AnswerableItem;
+  /** Only its draft keeps it here. */
+  withdrawn: boolean;
   showMachine: boolean;
   onWriting: (isWriting: boolean) => void;
 }) {
@@ -63,15 +68,23 @@ export function WaitingItemCard(props: {
     props.onWriting(Boolean(next));
   };
   const connected = environment?.connection.phase === "connected";
-  const canSend = connected && canOperate && tracer !== undefined;
+  const canSend = connected && canOperate && tracer !== undefined && !props.withdrawn;
+  const answerAgain = () => {
+    answeredAgain.add(listed.key);
+    rememberSentAnswer(listed.key, null);
+  };
   const send = async (words: string) => {
     // Read again: another window, or the first half of a double click, may have answered.
     if (!canSend || sentAnswer(listed.key) !== null) return;
     rememberSentAnswer(listed.key, words);
     setError(null);
+    const commandId = answeredAgain.has(listed.key)
+      ? undefined
+      : answerCommandId(listed, tracer.id, words);
     const result = await startTurn({
       environmentId,
       input: {
+        ...(commandId === undefined ? {} : { commandId }),
         threadId: tracer.id,
         message: {
           messageId: newMessageId(),
@@ -86,7 +99,7 @@ export function WaitingItemCard(props: {
     });
     // With an unknown outcome it may have arrived, so it stays sent and offers "Answer again".
     if (result._tag === "Failure" && !isAtomCommandOutcomeUnknown(result)) {
-      rememberSentAnswer(listed.key, null);
+      answerAgain();
       const failure = squashAtomCommandFailure(result);
       setError(failure instanceof Error ? failure.message : gt`Failed to send your answer.`);
       return;
@@ -167,7 +180,7 @@ export function WaitingItemCard(props: {
               Sent: <Var>{answer}</Var>
             </T>
           </p>
-          <Button size="sm" variant="ghost" onClick={() => rememberSentAnswer(listed.key, null)}>
+          <Button size="sm" variant="ghost" onClick={answerAgain}>
             <T>Answer again</T>
           </Button>
         </div>
@@ -226,7 +239,9 @@ export function WaitingItemCard(props: {
         </NoteText>
       ) : canSend ? null : (
         <NoteText>
-          {!connected ? (
+          {props.withdrawn ? (
+            <T>The tracer took this off its list, so your answer can no longer be sent.</T>
+          ) : !connected ? (
             <T>You can answer once this machine is connected.</T>
           ) : !canOperate ? (
             <T>You can only view threads on this machine.</T>

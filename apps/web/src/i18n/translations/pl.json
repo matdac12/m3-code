@@ -26057,6 +26057,7 @@
   "71fcfd2b8dee119d": "Zniknie, gdy tracer usunie to ze swojej listy.",
   "242effd3a05104aa": "Odpowiesz, gdy ten komputer będzie połączony.",
   "e651ffbe94a3ebbb": "W tym projekcie nie ma otwartego tracera, więc nie ma komu odpowiedzieć.",
+  "06129b518cd99fcd": "Tracer usunął to ze swojej listy, więc nie można już wysłać odpowiedzi.",
   "5e9664409da0c1fd": ["Nie udało się odczytać części listy tracera: ", { "i": 1, "v": "v" }, "."],
   "d392075226f172b6": "Tutaj pojawiają się pytania, zatwierdzenia, błędy, nowe odpowiedzi i prośby twoich tracerów.",
   "fd3e1b769871385f": [

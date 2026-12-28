@@ -24098,6 +24098,7 @@
   "71fcfd2b8dee119d": "Det försvinner när tracern tar bort det från sin lista.",
   "242effd3a05104aa": "Du kan svara när den här datorn är ansluten.",
   "e651ffbe94a3ebbb": "Ingen tracer är öppen i det här projektet, så det finns ingen att svara.",
+  "06129b518cd99fcd": "Tracern har tagit bort det här från sin lista, så ditt svar kan inte längre skickas.",
   "5e9664409da0c1fd": ["En del av tracerns lista kunde inte läsas för ", { "i": 1, "v": "v" }, "."],
   "d392075226f172b6": "Frågor, godkännanden, fel, nya svar och det dina tracers ber dig om visas här.",
   "fd3e1b769871385f": [

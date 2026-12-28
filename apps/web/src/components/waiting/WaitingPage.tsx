@@ -14,7 +14,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { useWaitingThreads } from "./useWaitingThreads";
 import { WaitingCard } from "./WaitingCard";
 import { draftedItems, WaitingItemCard } from "./WaitingItemCard";
-import { type ListedItem, useWaitingItems } from "./waitingItems";
+import { isWithdrawn, type ListedItem, useWaitingItems } from "./waitingItems";
 import type { WaitingItemKind } from "./waitingLists";
 import {
   byLongestWait,
@@ -70,6 +70,7 @@ export function WaitingPage() {
           <WaitingItemCard
             key={item.key}
             listed={item}
+            withdrawn={isWithdrawn(lists, item)}
             showMachine={multipleMachines}
             onWriting={(isWriting) => onWritingItem(item, isWriting)}
           />

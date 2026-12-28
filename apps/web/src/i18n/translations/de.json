@@ -24360,6 +24360,7 @@
   "71fcfd2b8dee119d": "Es verschwindet, sobald der Tracer es von seiner Liste nimmt.",
   "242effd3a05104aa": "Du kannst antworten, sobald dieser Rechner verbunden ist.",
   "e651ffbe94a3ebbb": "In diesem Projekt ist kein Tracer offen, also gibt es niemanden, dem du antworten kannst.",
+  "06129b518cd99fcd": "Der Tracer hat das von seiner Liste genommen, deine Antwort kann also nicht mehr gesendet werden.",
   "5e9664409da0c1fd": [
     "Ein Teil der Tracer-Liste konnte nicht gelesen werden: ",
     { "i": 1, "v": "v" },

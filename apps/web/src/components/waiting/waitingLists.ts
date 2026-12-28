@@ -1,5 +1,8 @@
+import { sha256 } from "@noble/hashes/sha2";
 import { truncateEnd } from "@t3tools/client-runtime/thread-pull-requests";
+import { CommandId } from "@t3tools/contracts";
 import { parseUrl } from "@t3tools/shared/url";
+import * as Hex from "effect/encoding/Hex";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -108,6 +111,21 @@ export function parseWaitingList(text: string): WaitingList {
     broken,
   };
 }
+
+/**
+ * The same answer from another browser gets the same id, so the server delivers it once. An item
+ * without its own time could be a new question in the same words, so it gets no id.
+ */
+export const answerCommandId = (
+  listed: { readonly key: string; readonly item: Pick<WaitingItem, "asked"> },
+  threadId: string,
+  answer: string,
+): CommandId | undefined =>
+  listed.item.asked === ""
+    ? undefined
+    : CommandId.make(
+        `waiting:${Hex.encode(sha256(new TextEncoder().encode(JSON.stringify([listed.key, threadId, answer]))))}`,
+      );
 
 /** What the user wrote instead of pressing an answer. */
 export const writtenAnswer = (kind: WaitingItemKind, text: string) =>

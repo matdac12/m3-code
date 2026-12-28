@@ -23981,6 +23981,7 @@
   "71fcfd2b8dee119d": "It goes away once the tracer takes it off its list.",
   "242effd3a05104aa": "You can answer once this machine is connected.",
   "e651ffbe94a3ebbb": "No tracer is open in this project, so there is nobody to answer.",
+  "06129b518cd99fcd": "The tracer took this off its list, so your answer can no longer be sent.",
   "5e9664409da0c1fd": [
     "Part of the tracer's list could not be read for ",
     { "i": 1, "v": "v" },

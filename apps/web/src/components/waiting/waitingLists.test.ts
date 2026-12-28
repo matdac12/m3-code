@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { answerMessage, parseWaitingList } from "./waitingLists";
+import { answerCommandId, answerMessage, parseWaitingList } from "./waitingLists";
 
 const askedAt = "2026-12-26T09:00:00Z";
 const item = (extra: Record<string, unknown> = {}) => ({
@@ -81,6 +81,15 @@ describe("a tracer's waiting list", () => {
       askedAt: "2026-12-26T10:00:00Z",
       asked: "",
     });
+  });
+
+  it("lets the server drop only the same answer to the same question", () => {
+    const id = (key = "lock", asked = askedAt, thread = "tracer", answer = "yes") =>
+      answerCommandId({ key, item: { asked } }, thread, answer);
+    expect(id()).toBe(id());
+    const others = [id("door"), id("lock", askedAt, "next"), id("lock", askedAt, "tracer", "no")];
+    expect(new Set([id(), ...others]).size).toBe(4);
+    expect(id("lock", "")).toBeUndefined();
   });
 
   it("names the item in the answer, and never sends a command", () => {

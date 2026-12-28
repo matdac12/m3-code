@@ -143,7 +143,15 @@ interface ListedItems {
   readonly checked: boolean;
   /** Projects, or whole machines, whose list could not be read in full. */
   readonly unreadable: readonly string[];
+  /** Keys of the projects whose list was read in full, or that have none. */
+  readonly read: readonly string[];
 }
+
+/** The tracer took the item off its list. False while that list cannot be read. */
+export const isWithdrawn = (
+  { items, read }: Pick<ListedItems, "items" | "read">,
+  item: ListedItem,
+) => read.includes(scopedProjectKey(item)) && !items.some(({ key }) => key === item.key);
 
 const askedMs = ({ item }: ListedItem) => (item.askedAt === null ? 0 : Date.parse(item.askedAt));
 
@@ -154,6 +162,7 @@ const listedItemsAtom = Atom.family((scope: "page" | "sidebar") =>
     const projects = get(environmentProjects.projectsAtom);
     const items: ListedItem[] = [];
     const unreadable: string[] = [];
+    const read: string[] = [];
     let checked = true;
     for (const environmentId of enabledEnvironmentIds(catalog)) {
       const own = projects.filter((project) => project.environmentId === environmentId);
@@ -173,6 +182,7 @@ const listedItemsAtom = Atom.family((scope: "page" | "sidebar") =>
       if (lists === null) continue;
       for (const project of own) {
         const list = lists[project.id];
+        if (!list?.broken) read.push(scopedProjectKey({ environmentId, projectId: project.id }));
         if (list === undefined) continue;
         if (list.broken) unreadable.push(project.title);
         for (const item of list.items) {
@@ -190,6 +200,7 @@ const listedItemsAtom = Atom.family((scope: "page" | "sidebar") =>
       items: items.toSorted((left, right) => askedMs(left) - askedMs(right)),
       checked,
       unreadable,
+      read,
     };
   }).pipe(Atom.withEquality(Equal.equals), Atom.withLabel(`web-waiting-items:${scope}`)),
 );

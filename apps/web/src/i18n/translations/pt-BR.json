@@ -24279,6 +24279,7 @@
   "71fcfd2b8dee119d": "Some quando o tracer o tira da lista.",
   "242effd3a05104aa": "Você poderá responder quando esta máquina estiver conectada.",
   "e651ffbe94a3ebbb": "Nenhum tracer está aberto neste projeto, então não há a quem responder.",
+  "06129b518cd99fcd": "O tracer tirou isto da lista, então sua resposta não pode mais ser enviada.",
   "5e9664409da0c1fd": [
     "Não foi possível ler parte da lista do tracer de ",
     { "i": 1, "v": "v" },

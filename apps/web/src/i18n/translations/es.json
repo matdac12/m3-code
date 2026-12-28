@@ -24287,6 +24287,7 @@
   "71fcfd2b8dee119d": "Desaparece cuando el tracer lo quita de su lista.",
   "242effd3a05104aa": "Podrás responder cuando este equipo esté conectado.",
   "e651ffbe94a3ebbb": "No hay ningún tracer abierto en este proyecto, así que no hay a quién responder.",
+  "06129b518cd99fcd": "El tracer quitó esto de su lista, así que tu respuesta ya no se puede enviar.",
   "5e9664409da0c1fd": [
     "No se pudo leer parte de la lista del tracer de ",
     { "i": 1, "v": "v" },
