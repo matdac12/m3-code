@@ -17,11 +17,6 @@ const byLead = (left: CaptainOrder, right: CaptainOrder) =>
   Number(right.pinnedAt != null) - Number(left.pinnedAt != null) ||
   Date.parse(left.createdAt) - Date.parse(right.createdAt);
 
-/** The captain that leads a project: pinned, else the oldest. */
-export function leadCaptain<T extends CaptainOrder>(threads: readonly T[]): T | undefined {
-  return threads.filter(isCaptainThread).toSorted(byLead)[0];
-}
-
 /**
  * Takes captains out of Pinned so they list once, in their project. A captain whose project has no
  * folder here stays pinned, or it would not be listed at all.
