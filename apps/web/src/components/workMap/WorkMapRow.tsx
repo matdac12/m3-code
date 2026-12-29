@@ -8,7 +8,6 @@ import { findLatestTaskList } from "~/session-logic";
 import { textDirection } from "~/textDirection";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { firstTextLine } from "../sidebar/useThreadAsk";
-import { WaitingAsks } from "../waiting/WaitingAsks";
 import {
   NowLine,
   QUIET_MINUTES,
@@ -30,6 +29,7 @@ import {
   type WorkSection,
   type WorkStatus,
 } from "./workMap";
+import { ThreadAsks } from "./ThreadAsks";
 
 /** One worker: where it stands and its latest words. The rest unfolds under it. */
 export function WorkMapRow(props: {
@@ -185,7 +185,7 @@ function Asks({ card }: { readonly card: WorkCard }) {
         {thread === card.thread ? null : (
           <span className="truncate text-2xs text-muted-foreground">{thread.title}</span>
         )}
-        <WaitingAsks thread={thread} />
+        <ThreadAsks thread={thread} />
       </div>
     ));
 }

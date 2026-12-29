@@ -36,11 +36,10 @@ import {
   usePendingUserInputDraft,
 } from "../chat/usePendingThreadRequests";
 import { pendingAskText } from "../sidebar/useThreadAsk";
-import { planIsReady } from "./waitingThreads";
 
 type Shell = EnvironmentThreadShell;
 
-export const threadRefOf = (thread: Shell) => scopeThreadRef(thread.environmentId, thread.id);
+const threadRefOf = (thread: Shell) => scopeThreadRef(thread.environmentId, thread.id);
 
 const LIVE_STATUSES: ReadonlySet<string> = new Set([
   "preparing",
@@ -49,10 +48,10 @@ const LIVE_STATUSES: ReadonlySet<string> = new Set([
   "running",
   "waiting",
 ]);
-export const isLive = (thread: Shell) => LIVE_STATUSES.has(thread.runtime?.status ?? "");
+const isLive = (thread: Shell) => LIVE_STATUSES.has(thread.runtime?.status ?? "");
 
 /** Everything the thread and the subagents under it ask, each answered in the thread that asks. */
-export function WaitingAsks({ thread }: { thread: Shell }) {
+export function ThreadAsks({ thread }: { thread: Shell }) {
   const children = useChildThreadInputs(
     thread.pendingSubagentRequest === null ? null : threadRefOf(thread),
   );
@@ -109,7 +108,7 @@ function Asks({ thread }: { thread: Shell }) {
   );
 }
 
-export function LoadingText({ threadRef }: { threadRef: ScopedThreadRef }) {
+function LoadingText({ threadRef }: { threadRef: ScopedThreadRef }) {
   const error = useThreadError(threadRef);
   const environment = useEnvironment(threadRef.environmentId);
   if (error !== null) return <ErrorText>{error}</ErrorText>;
@@ -163,7 +162,7 @@ function Requests({ thread, projection }: { thread: Shell; projection: ThreadStr
     return <AskText thread={thread} projection={projection} />;
   }
   return (
-    // Several questions can be on this page, so none of them takes the number keys.
+    // Several questions can be on screen, so none of them takes the number keys.
     <BackgroundThreadContext value={true}>
       {requests.pendingApprovals.map((approval) => (
         <ChildApproval
@@ -236,7 +235,7 @@ function AskText({ thread, projection }: { thread: Shell; projection: ThreadStru
         </T>
       ) : (thread.pendingGuestMessageCount ?? 0) > 0 ? (
         <T>A guest wrote a message. Open the thread to send it or dismiss it.</T>
-      ) : planIsReady(thread) ? (
+      ) : thread.interactionMode === "plan" && thread.hasActionableProposedPlan ? (
         <T>Its plan is ready. Open the thread to go ahead with it or change it.</T>
       ) : (
         <T>Open the thread to see what it needs from you.</T>
@@ -245,15 +244,15 @@ function AskText({ thread, projection }: { thread: Shell; projection: ThreadStru
   );
 }
 
-export function BodyText({ children }: { children: ReactNode }) {
+function BodyText({ children }: { children: ReactNode }) {
   return <p className="text-sm wrap-anywhere">{children}</p>;
 }
 
-export function NoteText({ children }: { children: ReactNode }) {
+function NoteText({ children }: { children: ReactNode }) {
   return <p className="text-xs text-muted-foreground">{children}</p>;
 }
 
-export function ErrorText({ children }: { children: string | null }) {
+function ErrorText({ children }: { children: string | null }) {
   return children === null ? null : (
     <p role="alert" className="text-xs text-destructive-foreground">
       {children}

@@ -1,7 +1,7 @@
+import { truncateEnd } from "@t3tools/client-runtime/thread-pull-requests";
+import { parseUrl } from "@t3tools/shared/url";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-
-import { plainText, webLink } from "../waiting/waitingLists";
 
 const CloudWorkerStatus = Schema.Literals(["running", "done", "blocked"]);
 export type CloudWorkerStatus = typeof CloudWorkerStatus.Type;
@@ -46,9 +46,16 @@ const decodeWorker = Schema.decodeUnknownOption(
   }),
 );
 
+function plainText(value: unknown, maxLength: number): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.replace(/\s+/g, " ").trim();
+  return text === "" ? null : truncateEnd(text, maxLength);
+}
+
 function sessionLink(value: unknown): string | null {
-  const url = webLink(value);
-  return url !== null && new URL(url).origin === "https://claude.ai" ? url : null;
+  const url = typeof value === "string" ? parseUrl(value) : null;
+  if (url === null || url.origin !== "https://claude.ai") return null;
+  return url.username === "" && url.password === "" ? url.href : null;
 }
 
 const STATUS_ORDER: readonly CloudWorkerStatus[] = ["blocked", "running", "done"];

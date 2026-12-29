@@ -1,21 +1,31 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { request } from "@t3tools/client-runtime/rpc";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
+import { createEnvironmentQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  FILESYSTEM_METADATA_BATCH_LIMIT,
+  type ProjectId,
+  WS_METHODS,
+} from "@t3tools/contracts";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../../connection/catalog";
+import { connectionAtomRuntime } from "../../connection/runtime";
+import { subscribeDocumentReturn } from "../../lib/documentActivity";
 import { environmentProjects } from "../../state/projects";
-import { createProjectFilesAtomFamily } from "../waiting/projectFiles";
-import type { CaptainBranch } from "./captainFolders";
+import { environmentThreadShells } from "../../state/threads";
+import { type CaptainBranch, isCaptainThread } from "./captainFolders";
 import {
   type CloudWorker,
   type CloudWorkerList,
   cloudWorkersPath,
-  NO_CLOUD_WORKERS,
   parseCloudWorkers,
 } from "./cloudWorkers";
 
@@ -24,11 +34,79 @@ interface ProjectCloudWorkers extends CloudWorkerList {
   readonly projectId: ProjectId;
 }
 
-const machineCloudWorkers = createProjectFilesAtomFamily({
+const MAX_BYTES = 256 * 1024;
+// A row can come from a command in a terminal, which gives no signal.
+const CHECK_INTERVAL_MS = 15_000;
+
+const windowFocusAtom = Atom.make((get) => {
+  let count = 0;
+  get.addFinalizer(subscribeDocumentReturn(() => get.setSelf(++count)));
+  return count;
+}).pipe(Atom.withLabel("web-cloud-workers-window-focus"));
+
+/** Changes when the window gets focus and when a tracer on the machine finishes a run. */
+const refreshSignal = Atom.family((environmentId: EnvironmentId) => {
+  // A run that starts keeps the time of the one before, so it reads nothing.
+  const ends = new Map<string, string>();
+  return Atom.make((get) => {
+    for (const thread of get(environmentThreadShells.quietThreadShellsAtom)) {
+      const end = thread.latestRun?.completedAt;
+      if (end && thread.environmentId === environmentId && isCaptainThread(thread)) {
+        ends.set(thread.id, end);
+      }
+    }
+    return [get(windowFocusAtom), ...ends.values()].join(" ");
+  });
+});
+
+/** The server resolves `~`, so this reaches the home folder of whichever machine it runs on. */
+const readList = (projectId: ProjectId) =>
+  request(WS_METHODS.projectsReadFile, {
+    cwd: "~",
+    relativePath: cloudWorkersPath(projectId),
+    allowMissing: true,
+  }).pipe(
+    Effect.map((file) => (file.exists === false ? null : parseCloudWorkers(file.contents))),
+    Effect.catchTags({ ProjectReadFileError: () => Effect.succeed(null) }),
+  );
+
+interface ProjectIdsTarget {
+  readonly environmentId: EnvironmentId;
+  readonly input: { readonly projectIds: readonly ProjectId[] };
+}
+
+/** The lists on one machine, by project. Most projects have none, so one request finds which do. */
+const machineCloudWorkers = createEnvironmentQueryAtomFamily(connectionAtomRuntime, {
   label: "web-cloud-workers",
-  pathOf: cloudWorkersPath,
-  parse: parseCloudWorkers,
-  broken: NO_CLOUD_WORKERS,
+  staleTimeMs: 0,
+  refreshIntervalMs: CHECK_INTERVAL_MS,
+  refreshTrigger: ({ environmentId }: ProjectIdsTarget) => refreshSignal(environmentId),
+  execute: Effect.fnUntraced(
+    function* ({ projectIds }: ProjectIdsTarget["input"]) {
+      const lists: Record<string, CloudWorkerList> = {};
+      for (const batch of Arr.chunksOf(projectIds, FILESYSTEM_METADATA_BATCH_LIMIT)) {
+        const { entries } = yield* request(WS_METHODS.filesystemGetMetadata, {
+          paths: batch.map(cloudWorkersPath),
+        });
+        yield* Effect.forEach(
+          batch.filter((_, index) => {
+            const entry = entries[index];
+            return entry?.kind === "file" && (entry.byteLength ?? 0) <= MAX_BYTES;
+          }),
+          Effect.fnUntraced(function* (projectId) {
+            const list = yield* readList(projectId);
+            if (list !== null) lists[projectId] = list;
+          }),
+          { concurrency: 4, discard: true },
+        );
+      }
+      return lists;
+    },
+    // A connection that may not read files has none to show.
+    Effect.catchTags({
+      EnvironmentAuthorizationError: () => Effect.succeed<Record<string, CloudWorkerList>>({}),
+    }),
+  ),
 });
 
 const noListsAtom = Atom.make((): readonly ProjectCloudWorkers[] => []);
