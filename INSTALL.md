@@ -43,7 +43,7 @@ The person does this in T3 Code. Agent: stop here and give them the full path of
 
 ## Cloudbreaker theme
 
-Optional. [Cloudbreaker](https://github.com/Haaris-7/Cloudbreaker) is a dark theme by Haaris-7 (MIT). The copy in `themes/cloudbreaker` adds blue status icons in the sidebar. The background photo is not in this repo; it comes from the theme gallery.
+Optional. [Cloudbreaker](https://github.com/Haaris-7/Cloudbreaker) is a dark theme by Haaris-7 (MIT). The copy in `themes/cloudbreaker` adds blue status icons in the sidebar and draws the fade at the top of a chat in a lighter way, so scrolling takes less graphics work. The background photo is not in this repo; it comes from the theme gallery.
 
 Put both files in `.t3/userdata/themes` in your home folder, or in the `themesDir` that `t3_theme_read` returns. Keep both names, and back up any `cloudbreaker` files already there.
 
