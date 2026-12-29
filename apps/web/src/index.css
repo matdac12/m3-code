@@ -18,7 +18,7 @@
         width: max-content !important;
         max-width: min(58cqi, 100cqi - var(--tray-access-width, 97px) - clamp(60px, 23cqi, 140px));
       }
-      [data-slot="composer-host"] + :has([data-slot="composer-context-strip"]) {
+      :is([data-slot="composer-host"] + *):has([data-slot="composer-context-strip"]) {
         width: calc(
           100% - anchor-size(--composer-models inline, var(--model-space)) - 10px -
             var(--tray-access-width, 97px)
