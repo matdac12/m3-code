@@ -3,6 +3,7 @@ import { type M, mSource, msg } from "gt-react";
 
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 import { cn } from "./lib/utils";
+import { windowControlsOverlayHeight } from "./lib/windowControlsOverlay";
 import { focusedThreadPopout } from "./threadPopoutStore";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -237,7 +238,12 @@ function clampMenuPosition(
 ) {
   const rect = menu.getBoundingClientRect();
   const left = Math.min(Math.max(4, preferredLeft), Math.max(4, view.innerWidth - rect.width - 4));
-  const top = Math.min(Math.max(4, preferredTop), Math.max(4, view.innerHeight - rect.height - 4));
+  // The helper reads the main window; a thread pop-out draws no buttons over its page.
+  const minTop = (view === window ? windowControlsOverlayHeight() : 0) + 4;
+  const top = Math.min(
+    Math.max(minTop, preferredTop),
+    Math.max(minTop, view.innerHeight - rect.height - 4),
+  );
   menu.style.left = `${left}px`;
   menu.style.top = `${top}px`;
 }
@@ -475,7 +481,7 @@ export function showContextMenuFallback<T extends string>(
 
       const inner = document.createElement("div");
       inner.className =
-        "max-h-[calc(100vh-0.5rem)] min-w-0 max-w-sm overflow-y-auto overflow-x-hidden p-1";
+        "max-h-[calc(100vh-0.5rem-var(--native-titlebar-height,0px))] min-w-0 max-w-sm overflow-y-auto overflow-x-hidden p-1";
 
       for (const item of entries) {
         if (item.separatorBefore === true && inner.children.length > 0) {
@@ -601,7 +607,9 @@ export function showContextMenuFallback<T extends string>(
               closeMenusFromLevel(level + 1);
             }
           };
-          button.addEventListener("mouseenter", () => {
+          // Not mouseenter: Chromium sends it when a menu opens under a still pointer.
+          button.addEventListener("mousemove", () => {
+            if (isHovered && isFocused) return;
             const guard = safePolygonByLevel[level];
             if (guard) {
               if (guard.trigger === button) {

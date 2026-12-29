@@ -73,6 +73,14 @@ it("activates the focused action with Space or Enter", async () => {
   const second = showContextMenuFallback(items);
   press("Enter");
   await expect(second).resolves.toBe("rename");
+  // A menu that opens under a still pointer gets mouseenter without mousemove.
+  const third = showContextMenuFallback([...items, { id: "delete", label: "Delete" }]);
+  press("Home");
+  [...document.querySelectorAll("button")]
+    .find((button) => button.textContent === "Delete")!
+    .dispatchEvent(new MouseEvent("mouseenter"));
+  press("Enter");
+  await expect(third).resolves.toBe("rename");
 });
 
 // regression: the desktop app dropped its native menu, and every menu on Windows failed silently
