@@ -84,6 +84,16 @@ export const SidebarNotices = memo(function SidebarNotices() {
   );
 });
 
+/**
+ * Tells the sidebar around the list and the footer that a notice shows. Finding that out with
+ * `:has()` made the browser restyle every row whenever the focus moved.
+ */
+function markNoticeShown(stack: HTMLDivElement) {
+  const sidebar = stack.closest('[data-slot="sidebar-footer"]')?.parentElement;
+  sidebar?.setAttribute("data-sidebar-notice-shown", "");
+  return () => sidebar?.removeAttribute("data-sidebar-notice-shown");
+}
+
 /** Keeps the last notice on screen while it fades out. */
 function SidebarNoticeStack({ children }: { readonly children: ReactNode }) {
   const [shown, setShown] = useState(children);
@@ -100,6 +110,7 @@ function SidebarNoticeStack({ children }: { readonly children: ReactNode }) {
   if (shown === null) return null;
   return (
     <div
+      ref={exiting ? undefined : markNoticeShown}
       data-sidebar-notices=""
       inert={exiting}
       className={cn(
