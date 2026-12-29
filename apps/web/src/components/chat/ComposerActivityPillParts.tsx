@@ -20,7 +20,18 @@ export function measurePill(content: HTMLDivElement | null) {
   const frame = content?.parentElement;
   if (!content || !frame) return;
   const stack = frame.closest<HTMLElement>("[data-chat-composer-stack]");
+  let lastFace: string | null = null;
   const measure = () => {
+    // A glide costs a layout per frame and an agent keeps naming new steps, so the pill fits a new
+    // step name at once. It still glides when it opens, closes, or gains the arrow.
+    const face = content.querySelector('[data-activity="step"]')
+      ? `step${content.querySelector("[data-paired]") ? " paired" : ""}`
+      : null;
+    frame.style.setProperty(
+      "--pill-width-move",
+      face !== null && face === lastFace ? "0s" : "var(--pill-move)",
+    );
+    lastFace = face;
     frame.style.width = content.offsetWidth + "px";
     frame.style.height = content.offsetHeight + "px";
     // The new-thread heading already leaves space for the summary. Move it by just the list height.

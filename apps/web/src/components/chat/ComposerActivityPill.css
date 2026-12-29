@@ -65,7 +65,7 @@
   transition:
     opacity 150ms ease,
     transform var(--pill-move),
-    width var(--pill-move),
+    width var(--pill-width-move, var(--pill-move)),
     height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
     border-radius 0.22s ease;
 }
