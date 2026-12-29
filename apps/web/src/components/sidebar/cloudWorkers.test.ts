@@ -63,6 +63,7 @@ describe("a tracer's cloud workers", () => {
       "https://a:b@claude.ai/",
       "https://claude.ai:8443/",
       "javascript:alert(1)//https://claude.ai/",
+      "blob:https://claude.ai/0b1c2d3e",
       "claude.ai/code",
       4,
     ]) {

@@ -40,6 +40,15 @@ export function SidebarCloudWorkers(props: {
   connected: boolean;
   navigationParent: string;
 }) {
+  // Rows are named for their worker, not their place, so focus stays with it when the list reorders.
+  // Two projects can use the same worker id under one captain; the session link tells them apart.
+  const seen = new Map<string, number>();
+  const rows = props.workers.map((worker) => {
+    const name = `${worker.id}:${worker.url ?? worker.title}`;
+    const repeat = seen.get(name) ?? 0;
+    seen.set(name, repeat + 1);
+    return { worker, key: `${name}:${repeat}` };
+  });
   return (
     <li
       data-testid="sidebar-cloud-workers"
@@ -57,14 +66,12 @@ export function SidebarCloudWorkers(props: {
         </span>
       </div>
       <ul className="flex flex-col gap-px">
-        {props.workers.map((worker, index) => (
+        {rows.map(({ worker, key }) => (
           <CloudWorkerRow
-            // Two projects can use the same worker id under one captain.
-            // oxlint-disable-next-line react/no-array-index-key -- rows hold no state
-            key={`${index}:${worker.id}`}
+            key={key}
             worker={worker}
             connected={props.connected}
-            rowId={`${props.navigationParent}:cloud:${index}`}
+            rowId={`${props.navigationParent}:cloud:${key}`}
             navigationParent={props.navigationParent}
           />
         ))}

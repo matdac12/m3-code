@@ -3,8 +3,13 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentResourceNotFoundError,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useEffect } from "react";
 
@@ -16,6 +21,7 @@ import { launcherKeys, type Launchers } from "./captainFolders";
 const NO_LAUNCHERS: Launchers = {};
 const LAUNCHERS_SCHEMA = Schema.Record(Schema.String, Schema.NullOr(Schema.String));
 const MAX_REMEMBERED = 1_000;
+const isNotFound = Schema.is(EnvironmentResourceNotFoundError);
 
 // One read at a time: a thread's detail is large, and a first visit can ask for many.
 const queued = new Set<string>();
@@ -80,9 +86,10 @@ export function useThreadLaunchers(
           input: { threadId: ref.threadId },
         });
         queued.delete(key);
-        // A failed read is tried again when the threads or connections next change.
-        if (result._tag !== "Success") return;
-        const from = result.value;
+        // A thread that does not exist never will. Any other failure is tried again when the
+        // threads or connections next change.
+        if (result._tag !== "Success" && !isNotFound(squashAtomCommandFailure(result))) return;
+        const from = result._tag === "Success" ? result.value : null;
         const launcher =
           from === null
             ? null
