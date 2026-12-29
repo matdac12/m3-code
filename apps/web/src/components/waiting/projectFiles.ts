@@ -16,6 +16,8 @@ import { environmentThreadShells } from "../../state/threads";
 import { isCaptainThread } from "../sidebar/captainFolders";
 
 const MAX_BYTES = 256 * 1024;
+// A row can come from a command in a terminal, which gives no signal.
+const CHECK_INTERVAL_MS = 15_000;
 
 const windowFocusAtom = Atom.make((get) => {
   let count = 0;
@@ -72,6 +74,7 @@ export function createProjectFilesAtomFamily<A>(options: {
   return createEnvironmentQueryAtomFamily(connectionAtomRuntime, {
     label,
     staleTimeMs: 0,
+    refreshIntervalMs: CHECK_INTERVAL_MS,
     onAnswer: (target: ProjectIdsTarget, files: Readonly<Record<string, A>>) =>
       Effect.sync(() => onAnswer?.(target, files)),
     refreshTrigger: ({ environmentId }: ProjectIdsTarget) => refreshSignal(environmentId),
