@@ -318,6 +318,7 @@ import {
 } from "./sidebar/captainFolders";
 import type { CloudWorker } from "./sidebar/cloudWorkers";
 import { cloudWorkerStatus, SidebarCloudWorkers } from "./sidebar/SidebarCloudWorkers";
+import { useWithoutHiddenCloudWorkers } from "./sidebar/hiddenCloudWorkers";
 import { placeCloudWorkers, useCloudWorkers } from "./sidebar/useCloudWorkers";
 import { SidebarWaitingRow } from "./sidebar/SidebarWaitingRow";
 import { useThreadLaunchers } from "./sidebar/useThreadLaunchers";
@@ -802,7 +803,7 @@ function useSidebarThreads(input: {
   const settledFixed =
     settledCount === 1 && holdsOnlyRouteThread(settledThreads, shelfRouteThreadKey);
   const settledShelfExpanded = settledShelfOpen || settledFixed;
-  const cloudLists = useCloudWorkers(folderGroups !== null);
+  const cloudLists = useWithoutHiddenCloudWorkers(useCloudWorkers(folderGroups !== null));
   const folders =
     folderGroups === null
       ? null

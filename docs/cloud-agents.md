@@ -129,6 +129,8 @@ Write this file on the computer the thread runs on, right after the start. Creat
 - **`summary`** is one plain line: the goal first, the result later.
 - Other cloud agents can be in the file already. Read it first and change only your own rows.
 
+The person can hide a row with the button that shows when they hover it. This changes nothing in the file or the session, and the row comes back only if its status later turns to `blocked`.
+
 The sidebar reads the file every 15 seconds. It also reads it when the T3 Code window gets focus, and when a `TRACER` thread finishes its turn.
 
 ## Part 4: follow it to the end

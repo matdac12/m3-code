@@ -1,9 +1,11 @@
 import { ProviderDriverKind } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 
+import { EyeOffIcon } from "~/classicIcons";
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { CloudWorker, CloudWorkerStatus } from "./cloudWorkers";
+import { hideCloudWorker } from "./hiddenCloudWorkers";
 import { SidebarCaptainConnector } from "./SidebarCaptainDetail";
 import { SidebarRowLead } from "./SidebarRowLead";
 import { TopStatusIcon } from "./TopStatusIcon";
@@ -31,7 +33,7 @@ export function cloudWorkerStatus(gt: ReturnType<typeof useGT>, status: CloudWor
   }
 }
 
-/** Workers that run on claude.ai. They are not threads here, so a row only opens its session. */
+/** Workers that run on claude.ai. They are not threads here, so a row only opens its session or hides. */
 export function SidebarCloudWorkers(props: {
   workers: readonly CloudWorker[];
   /** Hangs off the captain above, instead of standing in the project. */
@@ -80,13 +82,14 @@ function CloudWorkerRow(props: {
   navigationParent: string;
 }) {
   const { title, summary, url } = props.worker;
-  const status = cloudWorkerStatus(useGT(), props.worker.status);
+  const gt = useGT();
+  const status = cloudWorkerStatus(gt, props.worker.status);
   const className = cn(
     "flex w-full flex-col rounded-md py-1.5 pe-2.5 text-sidebar-foreground",
     props.connected ? "ps-1.5" : "ps-2.5",
   );
   return (
-    <li className="list-none">
+    <li className="group/cloud-row relative list-none">
       <SharedTooltipTrigger
         side="right"
         label={
@@ -108,7 +111,7 @@ function CloudWorkerRow(props: {
               data-sidebar-parent={props.navigationParent}
               className={cn(
                 className,
-                "outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "outline-none group-any-hover/cloud-row:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               )}
             />
           )
@@ -117,7 +120,7 @@ function CloudWorkerRow(props: {
         <span className="flex w-full min-w-0 items-center gap-2.5">
           <SidebarRowLead machine="cloud" provider={CLAUDE} />
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
-          <span className="inline-flex shrink-0 items-center">
+          <span className="inline-flex shrink-0 items-center transition-opacity group-any-hover/cloud-row:opacity-0 group-has-[button:focus-visible]/cloud-row:opacity-0">
             <TopStatusIcon icon={status.icon} className={cn("size-3.5", status.className)} />
             <span className="sr-only">{status.label}</span>
           </span>
@@ -127,6 +130,20 @@ function CloudWorkerRow(props: {
             {summary}
           </span>
         ) : null}
+      </SharedTooltipTrigger>
+      <SharedTooltipTrigger
+        side="right"
+        label={<T>Hide from sidebar</T>}
+        render={
+          <button
+            type="button"
+            aria-label={gt`Hide ${{ title }} from sidebar`}
+            onClick={() => void hideCloudWorker(props.worker)}
+            className="pointer-events-none absolute end-0.75 top-0.5 flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-any-hover/cloud-row:pointer-events-auto group-any-hover/cloud-row:opacity-100"
+          />
+        }
+      >
+        <EyeOffIcon className="size-3.5" />
       </SharedTooltipTrigger>
     </li>
   );
