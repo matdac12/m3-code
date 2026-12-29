@@ -327,9 +327,12 @@ function SidebarThreadTooltip({
   terminalStatus,
   terminalProcessCount,
   topStatus = null,
+  statusSince = null,
 }: {
   /** The row's status symbol, named here. */
   topStatus?: ReturnType<typeof resolveSidebarThreadStatus>["topStatus"];
+  /** When that status began, for the running time beside its name. */
+  statusSince?: string | null;
   thread: SidebarThreadSummary;
   projectDisplayName: string | null;
   environmentLabel: string | null;
@@ -375,6 +378,9 @@ function SidebarThreadTooltip({
           <div className={cn("flex items-center gap-1 font-medium", topStatus.className)}>
             <TopStatusIcon icon={topStatus.icon} className="size-3" />
             {topStatus.label}
+            {statusSince !== null ? (
+              <WorkingDuration environmentId={thread.environmentId} startedAt={statusSince} />
+            ) : null}
           </div>
         ) : null}
         {projectDisplayName || thread.branch ? (
@@ -853,20 +859,29 @@ export function resolveSidebarThreadStatus(
   return { status, topStatus, isWoke, isUnread };
 }
 
+/** Since when a running or waiting thread has been so; null for the other statuses. */
+function resolveStatusSince(
+  status: ThreadListStatus,
+  thread: Pick<SidebarThreadSummary, "latestRun" | "runtime">,
+) {
+  return status === "preparing" || status === "working"
+    ? resolveWorkingStartedAt(thread)
+    : status === "waiting"
+      ? (thread.latestRun?.completedAt ?? null)
+      : null;
+}
+
 export function ThreadTopStatusLabel(props: {
   topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
   status: ThreadListStatus;
   thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
   /** Leaves the word to the row's accessible name and hover card. */
   iconOnly?: boolean;
+  /** Adds the live running time. Sidebar rows leave it to their hover card. */
+  showDuration?: boolean;
 }) {
   const { topStatus, status, thread } = props;
-  const durationStart =
-    status === "preparing" || status === "working"
-      ? resolveWorkingStartedAt(thread)
-      : status === "waiting"
-        ? (thread.latestRun?.completedAt ?? null)
-        : null;
+  const durationStart = props.showDuration ? resolveStatusSince(status, thread) : null;
   return (
     <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
       <TopStatusIcon icon={topStatus.icon} className="size-3.5" />
@@ -1356,6 +1371,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}
       topStatus={topStatus}
+      statusSince={resolveStatusSince(status, thread)}
     />
   );
 
@@ -2172,26 +2188,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ) : null}
       </span>
     );
-    // A working or waiting row lists under the Working heading, so it shows only how long, live,
-    // so a thread stuck for an hour shows. A lost connection changes only its mark: the title and
-    // the time stay where they were. An idle row shows its age.
+    // A working or waiting row shows no time: the hover card says how long. A lost connection
+    // changes only its mark. An idle row shows its age.
     const disconnected =
       status === "connecting" || status === "reconnecting" || status === "offline";
     const workStatus = disconnected
       ? resolveThreadListRowStatus({ ...thread, lastVisitedAt, connectionPhase: "connected" })
       : status;
-    const stillSince =
-      workStatus === "preparing" || workStatus === "working"
-        ? resolveWorkingStartedAt(thread)
-        : workStatus === "waiting"
-          ? (thread.latestRun?.completedAt ?? null)
-          : null;
     const inboxTime = pendingSync ? (
       <PendingSyncLabel />
     ) : kind === "quiet" &&
-      (workStatus === "preparing" || workStatus === "working" || workStatus === "waiting") ? (
-      <WorkingDuration environmentId={thread.environmentId} startedAt={stillSince} />
-    ) : (
+      (workStatus === "preparing" ||
+        workStatus === "working" ||
+        workStatus === "waiting") ? null : (
       <InboxTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
     );
     // With no message to show, a row names its project, or else its status in a word.
