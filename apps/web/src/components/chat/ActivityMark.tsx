@@ -1,5 +1,5 @@
 import { cn } from "~/lib/utils";
-import { drawOnTimer, turnOnTimer } from "~/lib/visibleAnimation";
+import { drawOnTimer, turnInSteps } from "~/lib/visibleAnimation";
 import type { WorkEntryIconName } from "./TimelineToolActivityIcon";
 
 export type ActivityMarkKind = "work" | "think" | "look" | "command" | "edit";
@@ -100,7 +100,6 @@ const trackMark = (svg: SVGSVGElement | null) => {
   return drawOnTimer(svg, (now) => draw(svg.children, now - start));
 };
 
-const turnMark = (svg: SVGSVGElement | null) => turnOnTimer(svg, 3200);
 // Lit ahead, faint behind, so the turning shows at 12 pixels too.
 const RING = [0.45, 0.45, 0.45, 0.6, 0.75, 0.9, 1, 1];
 
@@ -108,14 +107,14 @@ const RING = [0.45, 0.45, 0.45, 0.6, 0.75, 0.9, 1, 1];
 export function WorkingMark({ radius = 7.25, className }: { className?: string; radius?: number }) {
   return (
     <svg
-      ref={turnMark}
+      ref={turnInSteps}
       aria-hidden
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.25"
       // oxlint-disable-next-line shadcn/no-unknown-classes -- themes color the working symbol by its icon name
-      className={cn("lucide-circle-dashed will-change-transform", className)}
+      className={cn("lucide-circle-dashed", className)}
     >
       {RING.map((opacity, index) => (
         <circle

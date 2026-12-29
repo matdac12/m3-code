@@ -1,8 +1,8 @@
 import { observeResize } from "~/lib/observeResize";
-import { turnOnTimer } from "~/lib/visibleAnimation";
+import { turnInSteps } from "~/lib/visibleAnimation";
 import "./ComposerActivityPill.css";
 
-const spin = (element: HTMLElement | null) => turnOnTimer(element, 1450);
+const spin = (element: HTMLElement | null) => turnInSteps(element, 36);
 
 /** The pill's working spinner. Shared with the window-wide voice indicator, which draws the same pill. */
 export function ActivitySpinner() {
