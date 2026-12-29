@@ -392,8 +392,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-activity="main"],
-  [data-activity="main"] > .truncate:not([data-activity="elapsed"]),
-  [data-activity="step"],
   [data-activity="details"],
   [data-activity="question"]:not([hidden]) {
     animation: activity-reveal 180ms ease-out;

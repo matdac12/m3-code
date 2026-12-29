@@ -26,12 +26,6 @@
   --usage-gap: 16px;
 }
 
-/* The thread under the pane is inert, but its fixed titlebar toggles stack above the pane and
-   would draw over the header's refresh and close buttons. */
-:has(> [data-usage-pane]) [inert] [data-workspace-titlebar-controls] {
-  visibility: hidden;
-}
-
 [data-usage-title] {
   font-size: 13px;
   font-weight: 500;
