@@ -27,6 +27,12 @@ const isNotFound = Schema.is(EnvironmentResourceNotFoundError);
 const queued = new Set<string>();
 let queue: Promise<unknown> = Promise.resolve();
 
+// Each save redraws the sidebar, so answers that arrive close together are saved as one. A key
+// stays queued until its answer is saved, so nothing asks for it twice.
+const SAVE_DELAY_MS = 500;
+const answers = new Map<string, string | null>();
+let saveTimer: number | undefined;
+
 interface LaunchedThread {
   readonly environmentId: EnvironmentId;
   readonly id: ThreadId;
@@ -76,6 +82,16 @@ export function useThreadLaunchers(
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads threads from the server into local storage
   useEffect(() => {
+    const save = () => {
+      window.clearTimeout(saveTimer);
+      saveTimer = undefined;
+      const answered = [...answers];
+      answers.clear();
+      for (const [key] of answered) queued.delete(key);
+      setLaunchers((current) =>
+        Object.fromEntries([...Object.entries(current), ...answered].slice(-MAX_REMEMBERED)),
+      );
+    };
     for (const key of unknown.split("\n")) {
       const ref = parseScopedThreadKey(key);
       if (ref === null || queued.has(key)) continue;
@@ -85,10 +101,12 @@ export function useThreadLaunchers(
           environmentId: ref.environmentId,
           input: { threadId: ref.threadId },
         });
-        queued.delete(key);
         // A thread that does not exist never will. Any other failure is tried again when the
         // threads or connections next change.
-        if (result._tag !== "Success" && !isNotFound(squashAtomCommandFailure(result))) return;
+        if (result._tag !== "Success" && !isNotFound(squashAtomCommandFailure(result))) {
+          queued.delete(key);
+          return;
+        }
         const from = result._tag === "Success" ? result.value : null;
         const launcher =
           from === null
@@ -96,11 +114,9 @@ export function useThreadLaunchers(
             : scopedThreadKey(
                 scopeThreadRef(from.environmentId ?? ref.environmentId, from.threadId),
               );
-        setLaunchers((current) =>
-          Object.fromEntries(
-            [...Object.entries(current), [key, launcher] as const].slice(-MAX_REMEMBERED),
-          ),
-        );
+        answers.set(key, launcher);
+        if (answers.size === queued.size) save();
+        else saveTimer ??= window.setTimeout(save, SAVE_DELAY_MS);
       });
     }
   }, [unknown, readLauncher, setLaunchers]);
