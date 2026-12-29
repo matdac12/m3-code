@@ -54,7 +54,8 @@ function plainText(value: unknown, maxLength: number): string | null {
 
 function sessionLink(value: unknown): string | null {
   const url = typeof value === "string" ? parseUrl(value) : null;
-  if (url === null || url.origin !== "https://claude.ai") return null;
+  // A blob: address has the origin of the page inside it.
+  if (url === null || url.protocol !== "https:" || url.origin !== "https://claude.ai") return null;
   return url.username === "" && url.password === "" ? url.href : null;
 }
 
