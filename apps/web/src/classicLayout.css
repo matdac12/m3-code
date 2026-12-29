@@ -922,11 +922,11 @@
 [data-sidebar-thread-list] {
   transition: margin-bottom 200ms ease-out;
 }
-*:has(+ [data-slot="sidebar-footer"] > [data-sidebar-notices]:not([inert])) {
+[data-sidebar-notice-shown] {
   [data-sidebar-thread-list] {
     margin-bottom: 2.25rem;
   }
-  > [data-slot="scroll-area-viewport"] {
+  > * > [data-slot="scroll-area-viewport"] {
     scroll-padding-bottom: 2.75rem;
   }
 }

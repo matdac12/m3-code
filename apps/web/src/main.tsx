@@ -13,6 +13,19 @@ import { AppRoot } from "./AppRoot";
 import { whenLocaleReady } from "./i18n/runtime";
 import { chunkLoadState } from "./lib/chunkReloadGuard";
 
+// Base UI registers these when the first scroll area mounts, which restyles everything already on
+// the page. Like Base UI, leave WebKit out: the fade needs them inherited there.
+if ("registerProperty" in CSS && !CSS.supports("-webkit-backdrop-filter:none")) {
+  for (const edge of ["x-start", "x-end", "y-start", "y-end"]) {
+    CSS.registerProperty({
+      name: `--scroll-area-overflow-${edge}`,
+      syntax: "<length>",
+      inherits: false,
+      initialValue: "0px",
+    });
+  }
+}
+
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
 import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 

@@ -768,8 +768,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     transition: scale 60ms ease-out;
   }
 
-  /* Without an audio stream, a single striped layer follows playback state. */
-  :root:is([data-music-playing], [data-audible], :has(audio:playing:not(:muted, :buffering)))
+  /* Without an audio stream, a single striped layer follows playback state. Players report it on the
+     root: asking with :has() here restyles the whole page whenever elements come or go. */
+  :root:is([data-music-playing], [data-audible])
     [data-persistent-gutter="true"]:not(:hover, :focus-within)
     button:not([data-system-audio])
     > .minimap-wave[data-in-view] {

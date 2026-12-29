@@ -53,7 +53,6 @@ export function AudioPreview(props: AudioPreviewProps) {
   );
 }
 
-// Electron does not support the :playing media selector.
 function reflectPlayback({ currentTarget: audio }: { currentTarget: HTMLAudioElement }) {
   const { paused, ended, error, muted, volume, readyState } = audio;
   setMediaAudible(
@@ -62,7 +61,8 @@ function reflectPlayback({ currentTarget: audio }: { currentTarget: HTMLAudioEle
   );
 }
 
-const playbackEvents = {
+/** Every audio player spreads these, so the timeline minimap knows that something plays. */
+export const playbackEvents = {
   onPlaying: reflectPlayback,
   onVolumeChange: reflectPlayback,
   onWaiting: reflectPlayback,

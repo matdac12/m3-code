@@ -1,5 +1,9 @@
 import { useGT } from "gt-react";
 import { Dialog, DialogHeader, DialogPopup, DialogTitle } from "~/components/ui/dialog";
+import { setMediaAudible } from "~/lib/documentActivity";
+import { playbackEvents } from "./AudioPreview";
+
+const silenceOnUnmount = (audio: HTMLAudioElement) => () => setMediaAudible(audio, false);
 
 const localBlob = (src: string | null) => (src?.startsWith("blob:") ? src : undefined);
 
@@ -61,6 +65,8 @@ export function EpubMediaDialog(props: {
             </video>
           ) : (
             <audio
+              {...playbackEvents}
+              ref={silenceOnUnmount}
               aria-label={title}
               className="w-full"
               controls
