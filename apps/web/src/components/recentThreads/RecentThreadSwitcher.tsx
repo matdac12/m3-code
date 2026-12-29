@@ -402,7 +402,12 @@ function RecentThreadRow(props: {
           <span className="min-w-0 flex-1 truncate font-medium">{thread.title}</span>
           <span className="flex shrink-0 items-center text-muted-foreground text-xs tabular-nums">
             {topStatus ? (
-              <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
+              <ThreadTopStatusLabel
+                topStatus={topStatus}
+                status={status}
+                thread={thread}
+                showDuration
+              />
             ) : current ? (
               gt({ context: "the thread you are on now" })`Current`
             ) : (
