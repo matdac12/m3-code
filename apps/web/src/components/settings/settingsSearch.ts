@@ -533,6 +533,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("hide show sidebar tabs pull requests issues usage")],
   },
   {
+    id: "issue-dashboard",
+    title: msg("Issue dashboard"),
+    to: "/settings/general",
+    searchTerms: [msg("issues web page address url tracker sidebar")],
+  },
+  {
     id: "project-order",
     title: msg("Project order"),
     to: "/settings/general",

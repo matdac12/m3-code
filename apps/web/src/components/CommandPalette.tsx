@@ -317,6 +317,7 @@ import {
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
+import { useIssueDashboard } from "~/hooks/useIssueDashboard";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
@@ -580,6 +581,7 @@ function OpenCommandPaletteDialog(props: {
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
+  const { url: issueDashboardUrl } = useIssueDashboard();
   const issuesPanelEnvironmentId =
     environments.find((environment) => environment.serverConfig?.environment.capabilities.issues)
       ?.environmentId ?? null;
@@ -2053,6 +2055,7 @@ function OpenCommandPaletteDialog(props: {
   }
 
   if (
+    issueDashboardUrl !== null ||
     environments.some(
       (environment) => environment.serverConfig?.environment.capabilities.issues === true,
     )
@@ -2064,7 +2067,9 @@ function OpenCommandPaletteDialog(props: {
       title: gt`Open issues`,
       icon: <IssueGlyph.issue className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/issues", search: readIssueListPreferences() });
+        await (issueDashboardUrl === null
+          ? navigate({ to: "/issues", search: readIssueListPreferences() })
+          : navigate({ to: "/issue-dashboard" }));
       },
     });
   }

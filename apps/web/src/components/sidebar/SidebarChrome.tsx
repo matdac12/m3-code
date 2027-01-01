@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
+import { useIssueDashboard } from "../../hooks/useIssueDashboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
@@ -171,6 +172,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const isWrappedUnopened = useWrappedUnopened();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const { url: issueDashboardUrl } = useIssueDashboard();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -186,7 +188,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
   const handleIssuesClick = () => {
     closeMobileSidebar();
-    void navigate({ to: "/issues", search: readIssueListPreferences() });
+    void (issueDashboardUrl === null
+      ? navigate({ to: "/issues", search: readIssueListPreferences() })
+      : navigate({ to: "/issue-dashboard" }));
   };
   const handleSettingsClick = () => {
     closeMobileSidebar();
@@ -245,7 +249,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handlePullRequestsClick}
             />
           ) : null}
-          {issuesSupported && !hiddenEntries.includes("issues") ? (
+          {(issuesSupported || issueDashboardUrl !== null) && !hiddenEntries.includes("issues") ? (
             <SidebarUtilityItem
               icon={<IssueGlyph.issue />}
               label={gt({ context: "sidebar link to the list of issues" })`Issues`}
