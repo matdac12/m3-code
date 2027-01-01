@@ -17138,6 +17138,7 @@
   ],
   "e913ae62f3907911": "You are signed out of its sites. Server browser tabs open in this profile close now.",
   "7a4464dfc6c856e5": "Clear data",
+  "713285570f732dbc": "Enter an https address. T3 Code is open over https, so the browser blocks http pages. Issues opens the built-in list until then.",
   "e22914f5c13c4411": "Enter an http or https address. Issues opens the built-in list until then.",
   "cbcbe3b9626eee0e": "Clear the issue dashboard address",
   "2c49aaca4258614d": "Issue dashboard address",

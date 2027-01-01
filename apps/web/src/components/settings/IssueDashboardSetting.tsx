@@ -1,5 +1,6 @@
 import { T, useGT } from "gt-react";
 
+import { isWebUrl } from "../../browser/webUrl";
 import { useIssueDashboard } from "../../hooks/useIssueDashboard";
 import { DraftInput } from "../ui/draft-input";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
@@ -20,9 +21,11 @@ export function IssueDashboardSetting() {
         </T>
       }
       status={
-        address !== "" && url === null
-          ? gt`Enter an http or https address. Issues opens the built-in list until then.`
-          : undefined
+        address === "" || url !== null
+          ? undefined
+          : isWebUrl(address)
+            ? gt`Enter an https address. T3 Code is open over https, so the browser blocks http pages. Issues opens the built-in list until then.`
+            : gt`Enter an http or https address. Issues opens the built-in list until then.`
       }
       resetAction={
         address !== "" ? (
