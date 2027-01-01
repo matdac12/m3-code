@@ -20,6 +20,7 @@ This is unofficial. It is based on T3 Code's source code, and it is not affiliat
 - **Step names.** The bubble above the text box names what the agent is doing, for example "Running: Run the web tests", instead of "Working".
 - **Moving marks.** The bubble has a small mark that moves differently for thinking, looking things up, running a command and editing. The ring on a working row in the sidebar turns. They stand still when your system asks for less motion.
 - **Context size.** A tracer's row shows how many tokens its context holds.
+- **Your own issue dashboard.** Give T3 Code the address of a web page in Settings, General, Sidebar, and the Issues button shows that page beside your threads instead of the built-in list. Links to a single issue still open in T3 Code.
 - **Fixes for see-through themes**, such as [Cloudbreaker](INSTALL.md#cloudbreaker-theme).
 
 ## What refurnish changes
